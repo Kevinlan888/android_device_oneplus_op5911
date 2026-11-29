@@ -33,12 +33,16 @@ for v in OP5911_STOCK_IMAGES OP5911_STOCK_FIRMWARE OP5911_STOCK_VENDOR_BOOT OP59
     [ -n "${!v}" ] || { echo "$v not set (ota/local.env)" >&2; exit 1; }
 done
 
+PRODUCT=${OP5911_PRODUCT:-lineage_op5911}
+RELEASE=${OP5911_RELEASE:-bp1a}
+VARIANT=${OP5911_VARIANT:-userdebug}
+
 cd "$TOP"
-set +e; source build/envsetup.sh >/dev/null 2>&1; lunch aosp_op5911-bp1a-userdebug >/dev/null 2>&1; set -e
+set +e; source build/envsetup.sh >/dev/null 2>&1; lunch ${PRODUCT}-${RELEASE}-${VARIANT} >/dev/null 2>&1; set -e
 export ANDROID_BUILD_TOP=$TOP
 export PATH="$ANDROID_HOST_OUT/bin:$PATH"
 
-D=out/target/product/op5911/obj/PACKAGING/target_files_intermediates/aosp_op5911-target_files
+D=out/target/product/op5911/obj/PACKAGING/target_files_intermediates/${PRODUCT}-target_files
 IM=vendor/oneplus/op5911/images
 OUT=$OP5911_OTA_OUT
 SPL=${OP5911_SPL:-2025-07-01}
@@ -72,17 +76,14 @@ done
 sed -i -E "s/^ro\.build\.version\.security_patch=.*/ro.build.version.security_patch=$SPL/" "$D/SYSTEM/build.prop"
 grep -E '^ro\.build\.(tags|version\.security_patch)=|^ro\.product\.system\.device=' "$D/SYSTEM/build.prop" | sed 's/^/   /'
 
-echo "=== [3/8] (re)build system/system_ext/product images from the edited tree"
-rm -f "$D"/IMAGES/{system,system_ext,product}.{img,map} "$D"/META/care_map.{pb,txt}
-add_img_to_target_files -a "$D"
-
-echo "=== [4/8] vendor image (stock vendor + vendor-patch)"
-"$DEV/vendor-patch/patch-vendor-image.sh" "$OP5911_STOCK_IMAGES/vendor.img" | tail -1
-
-echo "=== [5/8] recovery vendor_boot with this build's identity"
+# The Lineage product overrides ro.build.fingerprint with the stock ColorOS
+# string (lineage_op5911.mk), but ota_from_target_files derives post-build from
+# that line while the grafted recovery reports the properties edited above.
+# Rewrite the fingerprint line from those same properties before the images are
+# rebuilt, so build.prop, OTA metadata and recovery all agree.
 prop() { grep -m1 "^$1=" "$2" | cut -d= -f2-; }
-# Fingerprint exactly as ota_from_target_files computes it: brand/name/device are
-# resolved in ro.product.property_source_order (product, odm, vendor, system_ext, system).
+# brand/name/device are resolved in ro.product.property_source_order
+# (product, odm, vendor, system_ext, system), the same order ota_from_target_files uses.
 pprop() {
     local k=$1 f v
     for f in PRODUCT/etc/build.prop ODM/etc/build.prop VENDOR/build.prop SYSTEM_EXT/etc/build.prop SYSTEM/build.prop; do
@@ -94,6 +95,22 @@ pprop() {
 S=$D/SYSTEM/build.prop
 INCR=$(prop ro.build.version.incremental "$S")
 FP="$(pprop brand)/$(pprop name)/$(pprop device):$(prop ro.build.version.release_or_codename "$S")/$(prop ro.build.id "$S")/$INCR:$(prop ro.build.type "$S")/$(prop ro.build.tags "$S")"
+for p in SYSTEM/build.prop SYSTEM_EXT/etc/build.prop PRODUCT/etc/build.prop ODM/etc/build.prop \
+         ODM_DLKM/etc/build.prop VENDOR_DLKM/etc/build.prop SYSTEM/system_dlkm/etc/build.prop; do
+    [ -f "$D/$p" ] || continue
+    sed -i -E "s|^ro\.build\.fingerprint=.*|ro.build.fingerprint=$FP|" "$D/$p"
+    sed -i -E "s|^ro\.build\.thumbprint=.*|ro.build.thumbprint=$FP|" "$D/$p"
+done
+echo "   packaging fingerprint: $FP"
+
+echo "=== [3/8] (re)build system/system_ext/product images from the edited tree"
+rm -f "$D"/IMAGES/{system,system_ext,product}.{img,map} "$D"/META/care_map.{pb,txt}
+add_img_to_target_files -a "$D"
+
+echo "=== [4/8] vendor image (stock vendor + vendor-patch)"
+"$DEV/vendor-patch/patch-vendor-image.sh" "$OP5911_STOCK_IMAGES/vendor.img" | tail -1
+
+echo "=== [5/8] recovery vendor_boot with this build's identity"
 PF=$OUT/recovery-build-$INCR.props
 {
     echo "ro.build.fingerprint=$FP"

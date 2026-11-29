@@ -21,7 +21,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 DEV=$(dirname "$HERE")
 TOP=$(cd "$DEV/../../.." && pwd)
 PRODUCT_OUT=$TOP/out/target/product/op5911
-D=$PRODUCT_OUT/obj/PACKAGING/target_files_intermediates/aosp_op5911-target_files
+# Product to build. The device tree ships both; 22.2 uses the Lineage product.
+PRODUCT=${OP5911_PRODUCT:-lineage_op5911}
+RELEASE=${OP5911_RELEASE:-bp1a}
+VARIANT=${OP5911_VARIANT:-userdebug}
+D=$PRODUCT_OUT/obj/PACKAGING/target_files_intermediates/${PRODUCT}-target_files
 RAMDISK_REL=out/target/product/op5911/ramdisk-recovery.img
 
 usage() {
@@ -97,7 +101,7 @@ printf '============================================================\n'
 
 cd "$TOP"
 source build/envsetup.sh || die "build/envsetup.sh failed"
-lunch aosp_op5911-bp1a-userdebug || die "lunch aosp_op5911-bp1a-userdebug failed"
+lunch ${PRODUCT}-${RELEASE}-${VARIANT} || die "lunch ${PRODUCT}-${RELEASE}-${VARIANT} failed"
 export ANDROID_BUILD_TOP=$TOP
 
 run_m() {
