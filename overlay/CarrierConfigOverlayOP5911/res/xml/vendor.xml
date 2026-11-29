@@ -20,6 +20,13 @@
         <boolean name="carrier_vt_available_bool" value="false" />
         <boolean name="carrier_wfc_ims_available_bool" value="false" />
         <string name="config_ims_mmtel_package_override_string">com.mediatek.ims</string>
+        <!-- AOSP defaults [-110, -90, -80, -65] show 1 bar even at -95 dBm / SINR 20 dB on n78 -->
+        <int-array name="5g_nr_ssrsrp_thresholds_int_array" num="4">
+            <item value="-125" />
+            <item value="-115" />
+            <item value="-105" />
+            <item value="-95" />
+        </int-array>
     </carrier_config>
     <!-- China Telecom -->
     <carrier_config mcc="460" mnc="03">
