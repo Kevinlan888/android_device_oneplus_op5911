@@ -88,7 +88,10 @@ PLAT_FC=$TOP/out/target/product/op5911/system/etc/selinux/plat_file_contexts
 FC=$WORK/file_contexts
 { grep -E '^/(\(([a-z_/]+\|)*vendor(\|[a-z_/]+)*\)|vendor/)' "$PLAT_FC"
   cat "$V/etc/selinux/vendor_file_contexts"; } > "$FC"
-"$HOSTBIN/mkfs.erofs" -zlz4hc,12 -T0 --mount-point=/vendor \
+# Pin both timestamp (-T0) and UUID (-U) so unchanged vendor repacks produce
+# byte-identical images and incremental OTAs don't carry spurious vendor diffs.
+"$HOSTBIN/mkfs.erofs" -zlz4hc,12 -T0 -U 59110000-0000-4000-8000-000000000001 \
+    --mount-point=/vendor \
     --fs-config-file="$FSCFG" \
     --file-contexts="$FC" \
     "$OUT" "$V"
