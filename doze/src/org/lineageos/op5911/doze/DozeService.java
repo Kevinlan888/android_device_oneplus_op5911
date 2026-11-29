@@ -10,11 +10,15 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.database.ContentObserver;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.net.Uri;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.UserHandle;
@@ -31,7 +35,7 @@ import android.util.Log;
  * and 1 when it is put back down; values[1] is just a running counter.
  *
  * Gated by the stock "Lift to check phone" toggle (Settings.Secure
- * doze_pick_up_gesture), which Settings shows because the framework overlay
+ * doze_pulse_on_pick_up), which Settings shows because the framework overlay
  * sets config_dozePulsePickup. SystemUI does its own proximity check before
  * pulsing, so pocket triggers are filtered there.
  */
@@ -44,7 +48,9 @@ public class DozeService extends Service {
 
     // Settings.Secure keys (hidden constants)
     private static final String DOZE_ENABLED = "doze_enabled";
-    private static final String DOZE_PICK_UP_GESTURE = "doze_pick_up_gesture";
+    // Settings.Secure.DOZE_PICK_UP_GESTURE; the constant name is legacy,
+    // the actual key is doze_pulse_on_pick_up.
+    private static final String DOZE_PICK_UP_GESTURE = "doze_pulse_on_pick_up";
 
     // values[0] when the phone is lifted (1 = put down again)
     private static final float VALUE_LIFTED = 0.0f;
@@ -81,6 +87,17 @@ public class DozeService extends Service {
         }
     };
 
+    private final ContentObserver mSettingsObserver =
+            new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange, Uri uri) {
+            // React to the Settings toggle while the screen is already off.
+            if (!mPowerManager.isInteractive()) {
+                setListening(pickupEnabled());
+            }
+        }
+    };
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -99,6 +116,11 @@ public class DozeService extends Service {
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(mScreenReceiver, filter);
 
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(DOZE_ENABLED), false, mSettingsObserver);
+        getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor(DOZE_PICK_UP_GESTURE), false, mSettingsObserver);
+
         if (!mPowerManager.isInteractive()) {
             onScreenOff();
         }
@@ -113,6 +135,7 @@ public class DozeService extends Service {
     public void onDestroy() {
         if (mPickupSensor != null) {
             unregisterReceiver(mScreenReceiver);
+            getContentResolver().unregisterContentObserver(mSettingsObserver);
             setListening(false);
         }
         super.onDestroy();
@@ -160,6 +183,7 @@ public class DozeService extends Service {
     }
 
     private void pulse() {
+        if (!pickupEnabled()) return;
         long now = SystemClock.elapsedRealtime();
         if (now - mLastPulseTime < MIN_PULSE_INTERVAL_MS) return;
         if (mPowerManager.isInteractive()) return;
