@@ -76,7 +76,8 @@ PRODUCT_PACKAGES += \
 # Fingerprint: stock declares this in my_product, which AOSP does not read.
 # SystemServer only starts FingerprintService when the feature is present.
 PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.hardware.fingerprint.xml
+    frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.hardware.fingerprint.xml \
+    frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.hardware.biometrics.face.xml
 
 # Log tags: silence MediaTek RIL/IMS chatter on user/userdebug
 include $(DEVICE_PATH)/configs/vendor_logtag.mk

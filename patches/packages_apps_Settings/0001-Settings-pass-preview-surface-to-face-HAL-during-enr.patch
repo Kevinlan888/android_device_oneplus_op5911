@@ -1,0 +1,252 @@
+From 4df33e0932d6366757544eafaf713d45651dd901 Mon Sep 17 00:00:00 2001
+From: kevin <kevin@kevinlan.com>
+Date: Sun, 29 Nov 2026 00:44:12 -0800
+Subject: [PATCH] Settings: pass preview surface to face HAL during enrollment
+
+OPLUS's SenseTime 2D face HAL opens the front camera itself via
+libcamera2ndk_vendor and requires a non-null previewSurface handle in
+ISession::enroll(). AOSP Settings previously opened the front camera
+directly in FaceEnrollPreviewFragment and passed previewSurface=null via
+FaceEnrollSidecar, causing the HAL to skip opening the camera and stall
+enrollment.
+
+Also fix FaceEnrollEnrolling.startEnrollmentInternal() calling
+super.startEnrollment() instead of super.startEnrollmentInternal(),
+which caused infinite recursion (StackOverflowError).
+
+Change-Id: I7dac24b32c3653c9c4baf70d0bce52d012546a17
+---
+ .../biometrics/face/FaceEnrollEnrolling.java  | 22 ++++++-
+ .../face/FaceEnrollPreviewFragment.java       | 61 +++++++++++++++++--
+ .../biometrics/face/FaceEnrollSidecar.java    | 14 ++++-
+ 3 files changed, 90 insertions(+), 7 deletions(-)
+
+diff --git a/src/com/android/settings/biometrics/face/FaceEnrollEnrolling.java b/src/com/android/settings/biometrics/face/FaceEnrollEnrolling.java
+index 32d2a11..84c48cf 100644
+--- a/src/com/android/settings/biometrics/face/FaceEnrollEnrolling.java
++++ b/src/com/android/settings/biometrics/face/FaceEnrollEnrolling.java
+@@ -26,6 +26,7 @@ import android.content.Intent;
+ import android.os.Bundle;
+ import android.text.TextUtils;
+ import android.util.Log;
++import android.view.Surface;
+ import android.view.View;
+ import android.view.animation.AnimationUtils;
+ import android.view.animation.Interpolator;
+@@ -55,8 +56,25 @@ public class FaceEnrollEnrolling extends BiometricsEnrollEnrolling {
+     private TextView mErrorText;
+     private Interpolator mLinearOutSlowInInterpolator;
+     private FaceEnrollPreviewFragment mPreviewFragment;
++    private Surface mPreviewSurface;
+ 
+     private ArrayList<Integer> mDisabledFeatures = new ArrayList<>();
++    private final FaceEnrollPreviewFragment.SurfaceListener mSurfaceListener =
++            new FaceEnrollPreviewFragment.SurfaceListener() {
++        @Override
++        public void onSurfaceReady(Surface surface) {
++            mPreviewSurface = surface;
++            // Must call the base *internal* method: startEnrollment() would call
++            // startEnrollmentInternal() again and recurse forever (StackOverflowError).
++            FaceEnrollEnrolling.super.startEnrollmentInternal();
++        }
++
++        @Override
++        public void onSurfaceDestroyed() {
++            cancelEnrollment();
++            mPreviewSurface = null;
++        }
++    };
+     private ParticleCollection.Listener mListener = new ParticleCollection.Listener() {
+         @Override
+         public void onEnrolled() {
+@@ -144,7 +162,6 @@ public class FaceEnrollEnrolling extends BiometricsEnrollEnrolling {
+ 
+     @Override
+     protected void startEnrollmentInternal() {
+-        super.startEnrollment();
+         mPreviewFragment = (FaceEnrollPreviewFragment) getSupportFragmentManager()
+                 .findFragmentByTag(TAG_FACE_PREVIEW);
+         if (mPreviewFragment == null) {
+@@ -153,6 +170,7 @@ public class FaceEnrollEnrolling extends BiometricsEnrollEnrolling {
+                     .commitAllowingStateLoss();
+         }
+         mPreviewFragment.setListener(mListener);
++        mPreviewFragment.setSurfaceListener(mSurfaceListener);
+     }
+ 
+     @Override
+@@ -167,7 +185,7 @@ public class FaceEnrollEnrolling extends BiometricsEnrollEnrolling {
+             disabledFeatures[i] = mDisabledFeatures.get(i);
+         }
+ 
+-        return new FaceEnrollSidecar(disabledFeatures, getIntent());
++        return new FaceEnrollSidecar(disabledFeatures, getIntent(), mPreviewSurface);
+     }
+ 
+     @Override
+diff --git a/src/com/android/settings/biometrics/face/FaceEnrollPreviewFragment.java b/src/com/android/settings/biometrics/face/FaceEnrollPreviewFragment.java
+index 853ca7c..60a38ad 100644
+--- a/src/com/android/settings/biometrics/face/FaceEnrollPreviewFragment.java
++++ b/src/com/android/settings/biometrics/face/FaceEnrollPreviewFragment.java
+@@ -55,6 +55,13 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+ 
+     private static final int MAX_PREVIEW_WIDTH = 1920;
+     private static final int MAX_PREVIEW_HEIGHT = 1080;
++    private static final int HAL_PREVIEW_WIDTH = 640;
++    private static final int HAL_PREVIEW_HEIGHT = 480;
++
++    public interface SurfaceListener {
++        void onSurfaceReady(Surface surface);
++        void onSurfaceDestroyed();
++    }
+ 
+     private Handler mHandler = new Handler(Looper.getMainLooper());
+     private CameraManager mCameraManager;
+@@ -65,6 +72,8 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+     private CaptureRequest mPreviewRequest;
+     private Size mPreviewSize;
+     private ParticleCollection.Listener mListener;
++    private SurfaceListener mSurfaceListener;
++    private Surface mPreviewSurface;
+ 
+     // View used to contain the circular cutout and enrollment animation drawable
+     private ImageView mCircleView;
+@@ -90,7 +99,11 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+         @Override
+         public void onSurfaceTextureAvailable(
+                 SurfaceTexture surfaceTexture, int width, int height) {
+-            openCamera(width, height);
++            if (mSurfaceListener != null) {
++                prepareHalSurface(surfaceTexture, width, height);
++            } else {
++                openCamera(width, height);
++            }
+         }
+ 
+         @Override
+@@ -102,6 +115,7 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+ 
+         @Override
+         public boolean onSurfaceTextureDestroyed(SurfaceTexture surfaceTexture) {
++            releaseHalSurface();
+             return true;
+         }
+ 
+@@ -208,7 +222,12 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+         // a camera and start preview from here (otherwise, we wait until the surface is ready in
+         // the SurfaceTextureListener).
+         if (mTextureView.isAvailable()) {
+-            openCamera(mTextureView.getWidth(), mTextureView.getHeight());
++            if (mSurfaceListener != null) {
++                prepareHalSurface(mTextureView.getSurfaceTexture(),
++                        mTextureView.getWidth(), mTextureView.getHeight());
++            } else {
++                openCamera(mTextureView.getWidth(), mTextureView.getHeight());
++            }
+         } else {
+             mTextureView.setSurfaceTextureListener(mSurfaceTextureListener);
+         }
+@@ -217,7 +236,11 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+     @Override
+     public void onPause() {
+         super.onPause();
+-        closeCamera();
++        if (mSurfaceListener != null) {
++            releaseHalSurface();
++        } else {
++            closeCamera();
++        }
+     }
+ 
+     @Override
+@@ -239,6 +262,36 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+         mListener = listener;
+     }
+ 
++    public void setSurfaceListener(SurfaceListener listener) {
++        mSurfaceListener = listener;
++    }
++
++    private void prepareHalSurface(SurfaceTexture surfaceTexture, int width, int height) {
++        if (surfaceTexture == null) {
++            return;
++        }
++        mPreviewSize = new Size(HAL_PREVIEW_WIDTH, HAL_PREVIEW_HEIGHT);
++        surfaceTexture.setDefaultBufferSize(mPreviewSize.getWidth(), mPreviewSize.getHeight());
++        configureTransform(width, height);
++        if (mPreviewSurface != null) {
++            mPreviewSurface.release();
++        }
++        mPreviewSurface = new Surface(surfaceTexture);
++        if (mSurfaceListener != null) {
++            mSurfaceListener.onSurfaceReady(mPreviewSurface);
++        }
++    }
++
++    private void releaseHalSurface() {
++        if (mSurfaceListener != null) {
++            mSurfaceListener.onSurfaceDestroyed();
++        }
++        if (mPreviewSurface != null) {
++            mPreviewSurface.release();
++            mPreviewSurface = null;
++        }
++    }
++
+     /**
+      * Sets up member variables related to camera.
+      */
+@@ -304,7 +357,7 @@ public class FaceEnrollPreviewFragment extends InstrumentedPreferenceFragment
+      * @param viewHeight The height of `mTextureView`
+      */
+     private void configureTransform(int viewWidth, int viewHeight) {
+-        if (mTextureView == null) {
++        if (mTextureView == null || mPreviewSize == null) {
+             return;
+         }
+ 
+diff --git a/src/com/android/settings/biometrics/face/FaceEnrollSidecar.java b/src/com/android/settings/biometrics/face/FaceEnrollSidecar.java
+index b7ba1b5..a860ad2 100644
+--- a/src/com/android/settings/biometrics/face/FaceEnrollSidecar.java
++++ b/src/com/android/settings/biometrics/face/FaceEnrollSidecar.java
+@@ -20,6 +20,9 @@ import android.app.Activity;
+ import android.app.settings.SettingsEnums;
+ import android.content.Intent;
+ import android.hardware.face.FaceManager;
++import android.view.Surface;
++
++import androidx.annotation.Nullable;
+ 
+ import com.android.settings.biometrics.BiometricEnrollSidecar;
+ 
+@@ -36,9 +39,18 @@ public class FaceEnrollSidecar extends BiometricEnrollSidecar {
+ 
+     private Intent mIntent;
+ 
++    @Nullable
++    private final Surface mPreviewSurface;
++
+     public FaceEnrollSidecar(int[] disabledFeatures, Intent intent) {
++        this(disabledFeatures, intent, null);
++    }
++
++    public FaceEnrollSidecar(int[] disabledFeatures, Intent intent,
++            @Nullable Surface previewSurface) {
+         mDisabledFeatures = Arrays.copyOf(disabledFeatures, disabledFeatures.length);
+         mIntent = intent;
++        mPreviewSurface = previewSurface;
+     }
+ 
+     @Override
+@@ -51,7 +63,7 @@ public class FaceEnrollSidecar extends BiometricEnrollSidecar {
+     public void startEnrollment() {
+         super.startEnrollment();
+         mFaceUpdater.enroll(mUserId, mToken, mEnrollmentCancel,
+-                mEnrollmentCallback, mDisabledFeatures, mIntent);
++                mEnrollmentCallback, mDisabledFeatures, mPreviewSurface, false, mIntent);
+     }
+ 
+     private FaceManager.EnrollmentCallback mEnrollmentCallback
+-- 
+2.43.0
+
