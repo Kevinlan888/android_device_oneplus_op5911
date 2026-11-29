@@ -39,6 +39,7 @@ AB_OTA_POSTINSTALL_CONFIG += \
 PRODUCT_PACKAGES += \
     bootctl \
     checkpoint_gc \
+    fastbootd \
     otapreopt_script \
     update_engine \
     update_engine_client \
