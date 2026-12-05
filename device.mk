@@ -86,6 +86,10 @@ include $(DEVICE_PATH)/configs/vendor_logtag.mk
 # Inherit the proprietary side (currently only the patched vendor image)
 $(call inherit-product-if-exists, vendor/oneplus/op5911/op5911-vendor.mk)
 
+# Stock OplusCamera + oplus-fwk stubs (for 64MP remosaic / APS pipeline)
+$(call inherit-product, $(DEVICE_PATH)/oplus-fwk/oplus-fwk.mk)
+$(call inherit-product-if-exists, vendor/oplus/camera/opluscamera.mk)
+
 # Optional GApps (MindTheGapps, see vendor/gapps/gapps-vendor.mk): skipped when
 # vendor/gapps does not exist or when building with WITH_GAPPS=false.
 ifneq ($(WITH_GAPPS),false)

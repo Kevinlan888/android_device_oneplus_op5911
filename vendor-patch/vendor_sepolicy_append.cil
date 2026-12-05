@@ -57,3 +57,16 @@
 (allow init_31_0 vendor_configs_file_31_0 (file (mounton)))
 ;; OP5911: let init arm the double-tap-to-wake node (/proc/touchpanel/double_tap_enable)
 (allow init_31_0 proc_touchpanel_file (file (open write getattr)))
+;; OP5911: let cameraserver read persist.vendor.camera.privapp.list so OplusCamera
+;; is recognized as a privileged client (enables RAW10 and 64MP 9248x6936 YUV/JPEG)
+(allow cameraserver_31_0 vendor_mtk_camera_prop (file (read getattr map open)))
+;; OP5911: allow OplusCamera (platform_app) to use MTK APU/VPU/MDLA & OPLUS camera HALs
+;; (matches stock opluscamera_app_31_0 rules; fixes libmvpu_runtime SIGABRT in superNightRegister)
+(allow platform_app_31_0 apusys_device (chr_file (ioctl read write open)))
+(allow platform_app_31_0 vpu_device (chr_file (ioctl read open)))
+(allow platform_app_31_0 mdla_device (chr_file (ioctl read write open)))
+(allow platform_app_31_0 mtk_hal_neuralnetworks (binder (call transfer)))
+(allow platform_app_31_0 mtk_hal_neuralnetworks (fd (use)))
+(allow platform_app_31_0 mtk_hal_camera (binder (call transfer)))
+(allow platform_app_31_0 mtk_hal_camera (fd (use)))
+(allow platform_app_31_0 hal_sendextcamcmd_hwservice (hwservice_manager (find)))

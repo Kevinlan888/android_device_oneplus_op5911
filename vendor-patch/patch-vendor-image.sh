@@ -50,6 +50,7 @@ install_file "$F/etc/audio_policy_configuration.xml"                    etc/audi
 install_file "$F/etc/audio_policy_configuration_a2dp_offload_disabled.xml" etc/audio_policy_configuration_a2dp_offload_disabled.xml 644 0 0
 install_file "$F/etc/task_profiles.json"                                etc/task_profiles.json 644 0 0
 install_file "$F/etc/op5911/powerscntbl.xml"                            etc/op5911/powerscntbl.xml 644 0 0
+install_file "$F/etc/op5911/oplus_camera_config"                        etc/op5911/oplus_camera_config 644 0 0
 install_file "$F/etc/init/init.op5911.vendor.rc"                        etc/init/init.op5911.vendor.rc 644 0 0
 install_file "$F/bin/hw/vendor.oplus.hardware.biometrics.fingerprint@2.1-service" \
              bin/hw/vendor.oplus.hardware.biometrics.fingerprint@2.1-service 755 0 2000

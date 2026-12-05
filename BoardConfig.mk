@@ -113,10 +113,15 @@ BOARD_AVB_ENABLE := false
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/system_ext.prop
 
+# Camera: allow OplusCamera reserved format override
+$(call soong_config_set,camera,override_format_from_reserved,true)
+
 # SELinux: the vendor-side rules (IMS props, init mounton) live in
 # vendor-patch/vendor_sepolicy_append.cil, because the platform policy cannot
 # reference the vendor_mtk_* types declared by the stock vendor.
 # Service names used by the system-side MtkIms app are labelled here.
-SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
+    $(DEVICE_PATH)/sepolicy/private \
+    vendor/oplus/camera/sepolicy/private
 
 -include vendor/oneplus/op5911/BoardConfigVendor.mk

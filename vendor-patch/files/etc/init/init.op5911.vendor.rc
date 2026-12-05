@@ -15,9 +15,13 @@ on post-fs
     # Re-enable the LAUNCH / ACT_SWITCH / PROCESS_CREATE scenarios that
     # ColorOS comments out, plus an INTERACTION touch boost.
     mount none /vendor/etc/op5911/powerscntbl.xml /odm/etc/powerhal/powerscntbl.xml bind
+    # Provide decrypted plain-text JSON oplus_camera_config for OplusCamera's
+    # CameraUnit SDK (stock odm copy is encrypted with libOplusSecurity.so).
+    mount none /vendor/etc/op5911/oplus_camera_config /odm/etc/camera/config/oplus_camera_config bind
 
 on boot
     setprop persist.vendor.vilte_support 0
+    setprop persist.vendor.camera.privapp.list com.oplus.camera
 
 # Double-tap-to-wake: the panel emits KEY_F4 (scancode 62) on a double tap
 # while the screen is off; /vendor/usr/keylayout/touchpanel.kl maps 62 -> WAKEUP.
