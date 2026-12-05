@@ -35,12 +35,13 @@ usage: device/oneplus/op5911/ota/build-ota-fast.sh [options]
   --build-number VALUE        use VALUE instead of a timestamp
   --incremental-from FILE     also build a partial incremental OTA from
                               target_files-*.zip (full or fast)
+  --no-boot                   skip stock boot.img (keep target slot boot untouched)
   --with-vendor               also repack and include patched vendor.img
   --with-recovery             also build/graft and include vendor_boot.img
   --skip-build                skip `m target-files-package` (re-package existing staging)
   -h, --help                  show this help
 
-Builds a fast Virtual A/B partial OTA (system, system_ext, product by default).
+Builds a fast Virtual A/B partial OTA (system, system_ext, product, boot by default).
 Use build-ota.sh for full OTAs / first-time installs / user releases.
 EOF
 }
@@ -53,6 +54,7 @@ die() {
 
 REQ_BUILD_NUMBER=
 INCR_FROM=
+WITH_BOOT=1
 WITH_VENDOR=0
 WITH_RECOVERY=0
 SKIP_BUILD=0
@@ -69,6 +71,10 @@ while [ $# -gt 0 ]; do
                 || die "cannot resolve incremental source: $2"
             [ -f "$INCR_FROM" ] || die "incremental source not found: $2"
             shift 2
+            ;;
+        --no-boot)
+            WITH_BOOT=0
+            shift
             ;;
         --with-vendor)
             WITH_VENDOR=1
@@ -111,6 +117,7 @@ LOG=$OP5911_OTA_OUT/build-fast-$BUILD_NUMBER.log
 : > "$LOG"
 
 PARTIAL_DESC="system system_ext product"
+[ "$WITH_BOOT" -eq 1 ] && PARTIAL_DESC="$PARTIAL_DESC boot"
 [ "$WITH_VENDOR" -eq 1 ] && PARTIAL_DESC="$PARTIAL_DESC vendor"
 [ "$WITH_RECOVERY" -eq 1 ] && PARTIAL_DESC="$PARTIAL_DESC vendor_boot"
 
@@ -191,6 +198,7 @@ fi
 
 printf '\n=== [3/3] package fast partial OTA\n'
 ota_args=()
+[ "$WITH_BOOT" -eq 0 ] && ota_args+=(--no-boot)
 [ "$WITH_VENDOR" -eq 1 ] && ota_args+=(--with-vendor)
 [ "$WITH_RECOVERY" -eq 1 ] && ota_args+=(--with-recovery)
 [ -n "$INCR_FROM" ] && ota_args+=(--incremental-from "$INCR_FROM")

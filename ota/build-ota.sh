@@ -33,6 +33,8 @@ usage() {
 usage: device/oneplus/op5911/ota/build-ota.sh [options]
   --build-number VALUE        use VALUE instead of a timestamp
   --incremental-from FILE     also build an incremental OTA from target_files-<old>.zip
+  --with-firmware             also include the 17 low-level MTK firmware partitions
+                              (excluded by default for safety)
   -h, --help                  show this help
 
 The build number may also be set with OP5911_BUILD_NUMBER. Output and logs go
@@ -48,6 +50,7 @@ die() {
 
 REQ_BUILD_NUMBER=
 INCR_FROM=
+WITH_FIRMWARE=0
 while [ $# -gt 0 ]; do
     case $1 in
         --build-number)
@@ -61,6 +64,10 @@ while [ $# -gt 0 ]; do
                 || die "cannot resolve incremental source: $2"
             [ -f "$INCR_FROM" ] || die "incremental source not found: $2"
             shift 2
+            ;;
+        --with-firmware)
+            WITH_FIRMWARE=1
+            shift
             ;;
         -h|--help)
             usage
@@ -148,6 +155,7 @@ fi
 
 printf '\n=== [4/4] package OTA\n'
 ota_args=()
+[ "$WITH_FIRMWARE" -eq 1 ] && ota_args+=(--with-firmware)
 [ -n "$INCR_FROM" ] && ota_args+=(--incremental-from "$INCR_FROM")
 if ! "$HERE/make-ota.sh" "${ota_args[@]}" 2>&1 | tee -a "$LOG"; then
     die "OTA packaging failed"

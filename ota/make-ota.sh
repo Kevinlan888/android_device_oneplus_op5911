@@ -7,7 +7,7 @@
 #   m android.hardware.boot-service.default_recovery \
 #     out/target/product/op5911/ramdisk-recovery.img
 #
-# usage: device/oneplus/op5911/ota/make-ota.sh [--incremental-from OLD_TARGET_FILES.zip]
+# usage: device/oneplus/op5911/ota/make-ota.sh [--with-firmware] [--incremental-from OLD_TARGET_FILES.zip]
 #
 # Output ($OP5911_OTA_OUT):
 #   op5911-ota-full-<tag>.zip             full OTA (sideload to install / update)
@@ -21,8 +21,10 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 DEV=$(dirname "$HERE")
 TOP=$(cd "$DEV/../../.." && pwd)
 INCR_FROM=
+WITH_FIRMWARE=0
 while [ $# -gt 0 ]; do
     case $1 in
+        --with-firmware) WITH_FIRMWARE=1; shift ;;
         --incremental-from) INCR_FROM=$(readlink -f "$2"); shift 2 ;;
         *) echo "unknown arg $1" >&2; exit 2 ;;
     esac
@@ -48,11 +50,18 @@ OUT=$OP5911_OTA_OUT
 SPL=${OP5911_SPL:-2025-07-01}
 STOCK_PARTS="odm vendor_dlkm odm_dlkm my_product my_engineering my_company my_carrier my_region my_heytap my_manifest"
 DYN="system system_ext product vendor $STOCK_PARTS"
-# Per-slot kernel + firmware. The OTA must write the SAME set the stock vendor
-# came from (slot B dump, PGZ110_15.0.0.1101): a slot left with another ColorOS
-# version's boot/gpueb/tee/... boots, but runs with a GPU taking seconds per
-# frame and UFS runtime-PM WARNs (seen on slot A, 2026-11-10).
-FW_PARTS="boot dtbo gpueb lk tee gz scp sspm mcupm spmfw dpm vcp ccu apusys audio_dsp mvpu_algo pi_img md1img mcf_ota vbmeta_system vbmeta_vendor"
+# Per-slot kernel + vbmeta sub-partitions (always included in full OTA).
+BOOT_PARTS="boot dtbo vbmeta_system vbmeta_vendor"
+# Low-level MediaTek bootloader/TEE/modem/coprocessor firmware (17 partitions).
+# Excluded by default for safety (avoids flashing lk/tee/gz/md1img); pass
+# --with-firmware only when building a full OTA for devices on an older ColorOS
+# firmware base that need all 17 MTK partitions aligned to PGZ110_15.0.0.1101.
+MTK_FW_PARTS="gpueb lk tee gz scp sspm mcupm spmfw dpm vcp ccu apusys audio_dsp mvpu_algo pi_img md1img mcf_ota"
+if [ "$WITH_FIRMWARE" -eq 1 ]; then
+    FW_PARTS="$BOOT_PARTS $MTK_FW_PARTS"
+else
+    FW_PARTS="$BOOT_PARTS"
+fi
 SUPER_GROUP=12343836672
 [ -d "$D/META" ] || { echo "no target-files staging at $D - run: m target-files-package otatools" >&2; exit 1; }
 mkdir -p "$OUT"
@@ -131,6 +140,13 @@ echo "=== [6/8] assemble the payload partition set"
 cp -f "$IM/vendor.img" "$D/IMAGES/vendor.img"
 for p in $STOCK_PARTS; do cp -f "$OP5911_STOCK_IMAGES/$p.img" "$D/IMAGES/$p.img"; rm -f "$D/IMAGES/$p.map"; done
 cp -f "$IM/vendor_boot-recovery.img" "$D/IMAGES/vendor_boot.img"
+if [ "$WITH_FIRMWARE" -eq 0 ]; then
+    # Clean any leftover MTK firmware images/entries from previous --with-firmware runs.
+    for p in $MTK_FW_PARTS; do
+        rm -f "$D/IMAGES/$p.img" "$D/IMAGES/$p.map"
+        sed -i "/^$p$/d" "$D/META/ab_partitions.txt"
+    done
+fi
 for p in $FW_PARTS; do cp -f "$OP5911_STOCK_FIRMWARE/$p.img" "$D/IMAGES/$p.img"; done
 python3 external/avb/avbtool.py info_image --image "$OP5911_STOCK_VBMETA" \
     | grep -q "Public key (sha1):        1a130f9ac8720d5c66e8b62c92505173633166f6" \

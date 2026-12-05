@@ -2,10 +2,10 @@
 # Build a fast, sideloadable partial A/B OTA for OP5911 from an already-built
 # target-files staging directory. Runs host tools only - no soong analysis.
 #
-# By default packages ONLY the 3 source-built partitions:
-#   system, system_ext, product  (~2.58 GB instead of ~5.8 GB / 37 partitions)
+# By default packages ONLY the 3 source-built partitions + stock boot:
+#   system, system_ext, product, boot  (~2.64 GB instead of ~5.8 GB / 37 partitions)
 #
-# Skips the 34 unchanged partitions (17 MTK firmware, boot/dtbo/vbmeta*,
+# Skips the 33 unchanged partitions (17 MTK firmware, dtbo/vbmeta*,
 # 10 stock dynamic partitions odm/my_*/dlkm, plus vendor & vendor_boot unless
 # requested). Uses `ota_from_target_files --partial` (Virtual A/B) so untouched
 # dynamic partitions in super are preserved on the target slot.
@@ -17,6 +17,7 @@
 #   - If --with-recovery is used: recovery prerequisites are built.
 #
 # usage: device/oneplus/op5911/ota/make-ota-fast.sh [options]
+#   --no-boot                   skip stock boot.img (keep target slot boot untouched)
 #   --with-vendor               also repack and include patched vendor.img
 #   --with-recovery             also graft and include recovery vendor_boot.img
 #   --incremental-from FILE     also build a partial incremental OTA from
@@ -36,22 +37,28 @@ TOP=$(cd "$DEV/../../.." && pwd)
 usage() {
     cat <<'EOF'
 usage: device/oneplus/op5911/ota/make-ota-fast.sh [options]
+  --no-boot                   skip stock boot.img (keep target slot boot untouched)
   --with-vendor               also repack and include patched vendor.img
   --with-recovery             also graft and include recovery vendor_boot.img
   --incremental-from FILE     also build a partial incremental OTA from
                               target_files-*.zip (full or fast)
   -h, --help                  show this help
 
-Packages only system, system_ext, product by default (Virtual A/B --partial).
+Packages system, system_ext, product, boot by default (Virtual A/B --partial).
 Output goes to OP5911_OTA_OUT from ota/local.env.
 EOF
 }
 
+WITH_BOOT=1
 WITH_VENDOR=0
 WITH_RECOVERY=0
 INCR_FROM=
 while [ $# -gt 0 ]; do
     case $1 in
+        --no-boot)
+            WITH_BOOT=0
+            shift
+            ;;
         --with-vendor)
             WITH_VENDOR=1
             shift
@@ -79,6 +86,9 @@ done
 
 [ -f "$HERE/local.env" ] && . "$HERE/local.env"
 [ -n "${OP5911_OTA_OUT:-}" ] || { echo "OP5911_OTA_OUT not set (ota/local.env)" >&2; exit 1; }
+if [ "$WITH_BOOT" -eq 1 ]; then
+    [ -n "${OP5911_STOCK_BOOT:-}" ] || { echo "OP5911_STOCK_BOOT not set (ota/local.env)" >&2; exit 1; }
+fi
 if [ "$WITH_VENDOR" -eq 1 ]; then
     [ -n "${OP5911_STOCK_IMAGES:-}" ] || { echo "OP5911_STOCK_IMAGES not set (ota/local.env)" >&2; exit 1; }
 fi
@@ -103,6 +113,7 @@ OUT=$OP5911_OTA_OUT
 SPL=${OP5911_SPL:-2025-07-01}
 
 PARTIAL_PARTS="system system_ext product"
+[ "$WITH_BOOT" -eq 1 ] && PARTIAL_PARTS="$PARTIAL_PARTS boot"
 [ "$WITH_VENDOR" -eq 1 ] && PARTIAL_PARTS="$PARTIAL_PARTS vendor"
 [ "$WITH_RECOVERY" -eq 1 ] && PARTIAL_PARTS="$PARTIAL_PARTS vendor_boot"
 
@@ -152,7 +163,11 @@ echo "=== [3/5] (re)build system/system_ext/product images from the edited tree"
 rm -f "$D"/IMAGES/{system,system_ext,product}.{img,map} "$D"/META/care_map.{pb,txt}
 add_img_to_target_files -a "$D"
 
-echo "=== [4/5] optional partitions (vendor=${WITH_VENDOR}, recovery=${WITH_RECOVERY})"
+echo "=== [4/5] extra partitions (boot=${WITH_BOOT}, vendor=${WITH_VENDOR}, recovery=${WITH_RECOVERY})"
+if [ "$WITH_BOOT" -eq 1 ]; then
+    [ -f "$OP5911_STOCK_BOOT" ] || { echo "missing OP5911_STOCK_BOOT: $OP5911_STOCK_BOOT" >&2; exit 1; }
+    cp -f "$OP5911_STOCK_BOOT" "$D/IMAGES/boot.img"
+fi
 if [ "$WITH_VENDOR" -eq 1 ]; then
     "$DEV/vendor-patch/patch-vendor-image.sh" "$OP5911_STOCK_IMAGES/vendor.img" | tail -1
     cp -f "$IM/vendor.img" "$D/IMAGES/vendor.img"
