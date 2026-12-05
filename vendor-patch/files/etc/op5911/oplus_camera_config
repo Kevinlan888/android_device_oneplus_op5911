@@ -119,13 +119,6 @@
 },
 
 {
-  "VendorTag": "com.oplus.feature.high.pixel.support",
-  "Type": "Byte",
-  "Count": "1",
-  "Value": "1"
-},
-
-{
   "VendorTag": "com.oplus.feature.sticker.support",
   "Type": "Byte",
   "Count": "1",

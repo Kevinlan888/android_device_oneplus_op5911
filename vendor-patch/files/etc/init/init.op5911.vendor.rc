@@ -22,6 +22,9 @@ on post-fs
 on boot
     setprop persist.vendor.vilte_support 0
     setprop persist.vendor.camera.privapp.list com.oplus.camera
+    # /dev/apusys is 0660 system:camera; OplusCamera runs as platform_app
+    # without gid camera, so relax DAC while SELinux restricts access.
+    chmod 0666 /dev/apusys
 
 # Double-tap-to-wake: the panel emits KEY_F4 (scancode 62) on a double tap
 # while the screen is off; /vendor/usr/keylayout/touchpanel.kl maps 62 -> WAKEUP.
