@@ -58,7 +58,8 @@ PRODUCT_PACKAGES += \
     FrameworksResOverlayOP5911 \
     SettingsOverlayOP5911 \
     SystemUIOverlayOP5911 \
-    TelephonyOverlayOP5911
+    TelephonyOverlayOP5911 \
+    WifiResOverlayOP5911
 
 # Doze: oplus pickup sensor -> ambient display pulse
 PRODUCT_PACKAGES += \

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- OP5911 (MT6895) supports Wi-Fi 6 (802.11ax on 2.4/5 GHz) only, not
+         Wi-Fi 6E (6 GHz). Override stock vendor WifiResOverlay which sets
+         these to true and exposes a non-functional 6 GHz hotspot option. -->
+    <bool name="config_wifi6ghzSupport">false</bool>
+    <bool name="config_wifiSoftap6ghzSupported">false</bool>
+    <string name="config_wifiSoftap6gChannelList" translatable="false"></string>
+</resources>
