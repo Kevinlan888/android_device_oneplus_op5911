@@ -80,6 +80,12 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.fingerprint.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.hardware.fingerprint.xml \
     frameworks/native/data/etc/android.hardware.biometrics.face.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/android.hardware.biometrics.face.xml
 
+# ZRAM: stock swap_enable.sh skips swapon when hybridswap_enable is present
+# (ColorOS uses its own hybridswap daemon), so enable 75% ZRAM from system_ext.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/configs/zram/fstab.zram:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/fstab.zram \
+    $(DEVICE_PATH)/configs/zram/init.op5911.zram.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.op5911.zram.rc
+
 # Log tags: silence MediaTek RIL/IMS chatter on user/userdebug
 include $(DEVICE_PATH)/configs/vendor_logtag.mk
 

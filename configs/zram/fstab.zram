@@ -1,0 +1,5 @@
+# Enable ZRAM at 75% of RAM.
+# Stock /vendor/bin/swap_enable.sh skips mkswap/swapon whenever
+# /sys/block/zram0/hybridswap_enable exists (ColorOS delegates zram setup to
+# its userspace hybridswap daemon, which AOSP/LineageOS does not ship).
+/dev/block/zram0 none swap defaults zramsize=75%
