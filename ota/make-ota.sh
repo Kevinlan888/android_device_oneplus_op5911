@@ -48,7 +48,10 @@ D=out/target/product/op5911/obj/PACKAGING/target_files_intermediates/${PRODUCT}-
 IM=vendor/oneplus/op5911/images
 OUT=$OP5911_OTA_OUT
 SPL=${OP5911_SPL:-2025-07-01}
-STOCK_PARTS="odm vendor_dlkm odm_dlkm my_product my_engineering my_company my_carrier my_region my_heytap my_manifest"
+# Stage 2: odm/vendor_dlkm/odm_dlkm are built from source and come from the
+# target-files IMAGES directory. Only the OPlus my_* product partitions are
+# still taken from stock.
+STOCK_PARTS="my_product my_engineering my_company my_carrier my_region my_heytap my_manifest"
 DYN="system system_ext product vendor $STOCK_PARTS"
 # Per-slot kernel + vbmeta sub-partitions (always included in full OTA).
 BOOT_PARTS="boot dtbo vbmeta_system vbmeta_vendor"
@@ -116,8 +119,9 @@ echo "=== [3/8] (re)build system/system_ext/product images from the edited tree"
 rm -f "$D"/IMAGES/{system,system_ext,product}.{img,map} "$D"/META/care_map.{pb,txt}
 add_img_to_target_files -a "$D"
 
-echo "=== [4/8] vendor image (stock vendor + vendor-patch)"
-"$DEV/vendor-patch/patch-vendor-image.sh" "$OP5911_STOCK_IMAGES/vendor.img" | tail -1
+echo "=== [4/8] vendor image: source-built from target-files"
+# Stage 2: do not patch/replace the stock vendor. The target-files IMAGES
+# directory already contains the vendor/odm/dlkm images built by this tree.
 
 echo "=== [5/8] recovery vendor_boot with this build's identity"
 PF=$OUT/recovery-build-$INCR.props
@@ -137,7 +141,33 @@ RECOVERY_BUILD_PROPS=$PF "$DEV/vendor_boot-patch/build-recovery.sh" \
 "$HERE/make-bootstrap.sh" | sed 's/^/   /'
 
 echo "=== [6/8] assemble the payload partition set"
-cp -f "$IM/vendor.img" "$D/IMAGES/vendor.img"
+# Stage 2: vendor/odm/vendor_dlkm/odm_dlkm must come from the target-files
+# images produced by this source tree, not from stock.
+for p in system system_ext product vendor odm vendor_dlkm odm_dlkm; do
+    [ -f "$D/IMAGES/$p.img" ] || { echo "missing target-files image: $p.img" >&2; exit 1; }
+done
+# Verify the target-files trees are our source-built partitions, not stock.
+# Byte-comparing IMAGES/*.img with out/target/product is not valid: target-files
+# repacks the images (AVB/compression/packaging differ), so check the content
+# markers instead.
+check_prop() {
+    local file=$1 key=$2
+    [ -f "$D/$file" ] && grep -q "^${key}=37$" "$D/$file" \
+        || { echo "ERROR: $file does not look like the source-built partition ($key=37)" >&2; exit 1; }
+}
+check_prop VENDOR/build.prop ro.vendor.build.version.sdk
+check_prop ODM/etc/build.prop ro.odm.build.version.sdk
+check_prop VENDOR_DLKM/etc/build.prop ro.vendor_dlkm.build.version.sdk
+check_prop ODM_DLKM/etc/build.prop ro.odm_dlkm.build.version.sdk
+grep -q 'target-level="7"' "$D/VENDOR/etc/vintf/manifest.xml" \
+    || { echo "ERROR: VENDOR manifest is not our target-level 7 manifest" >&2; exit 1; }
+[ -f "$D/VENDOR/bin/hw/vendor.oplus.hardware.biometrics.fingerprint@2.1-service" ] \
+    || { echo "ERROR: VENDOR is missing our patched fingerprint HAL" >&2; exit 1; }
+[ "$(find "$D/ODM/etc/vintf" -type f 2>/dev/null | wc -l)" -ge 40 ] \
+    || { echo "ERROR: ODM VINTF fragments missing" >&2; exit 1; }
+[ "$(find "$D/VENDOR_DLKM" -name '*.ko' 2>/dev/null | wc -l)" -eq 298 ] \
+    || { echo "ERROR: VENDOR_DLKM module count is not 298" >&2; exit 1; }
+printf '   verified source-built vendor/odm/dlkm (sdk 37, VINTF level 7, 298 modules)\n'
 for p in $STOCK_PARTS; do cp -f "$OP5911_STOCK_IMAGES/$p.img" "$D/IMAGES/$p.img"; rm -f "$D/IMAGES/$p.map"; done
 cp -f "$IM/vendor_boot-recovery.img" "$D/IMAGES/vendor_boot.img"
 if [ "$WITH_FIRMWARE" -eq 0 ]; then

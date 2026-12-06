@@ -13,4 +13,7 @@ PRODUCT_MAKEFILES += \
 endif
 
 COMMON_LUNCH_CHOICES := \
+    lineage_op5911-cp2a-userdebug \
+    lineage_op5911-cp2a-user \
+    lineage_op5911-cp2a-eng \
     aosp_op5911-trunk_staging-userdebug

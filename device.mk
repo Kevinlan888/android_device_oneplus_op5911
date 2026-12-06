@@ -24,7 +24,7 @@ PRODUCT_BUILD_SUPER_PARTITION := false
 # Do NOT run a full `m` with this on - it would try to build recovery.img and fail on the kernel.
 PRODUCT_BUILD_RECOVERY_IMAGE := true
 
-# Kernel is not part of this build (stage 1)
+# Kernel is not part of this build (stage 2 still uses the stock boot/vendor_boot)
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
 PRODUCT_SOONG_NAMESPACES += $(DEVICE_PATH)
@@ -87,6 +87,28 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/zram/fstab.zram:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/fstab.zram \
     $(DEVICE_PATH)/configs/zram/init.op5911.zram.rc:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/init.op5911.zram.rc
 
+# Source-built vendor: use the patched mt6895 fstab (drops my_stock/my_preload/
+# my_bigball, which this build does not produce).
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/rootdir/etc/fstab.mt6895:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.mt6895 \
+    vendor/oneplus/op5911/proprietary/vendor/etc/fstab.emmc:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.emmc \
+    vendor/oneplus/op5911/proprietary/vendor/etc/fstab.enableswap:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.enableswap
+
+# VINTF: stock-format files copied in, not run through assemble_vintf.
+# See the comment in BoardConfig.mk for why.
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/vintf/manifest.xml:$(TARGET_COPY_OUT_VENDOR)/etc/vintf/manifest.xml \
+    $(DEVICE_PATH)/vintf/compatibility_matrix.xml:$(TARGET_COPY_OUT_VENDOR)/etc/vintf/compatibility_matrix.xml
+
+# vendor-patch extras that do not exist in the stock blob list (they were
+# added after op5911-vendor.mk was generated).
+PRODUCT_COPY_FILES += \
+    vendor/oneplus/op5911/proprietary/vendor/bin/hw/vendor.oplus.hardware.biometrics.fingerprint@2.1-service:$(TARGET_COPY_OUT_VENDOR)/bin/hw/vendor.oplus.hardware.biometrics.fingerprint@2.1-service \
+    vendor/oneplus/op5911/proprietary/vendor/etc/init/init.op5911.vendor.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.op5911.vendor.rc \
+    vendor/oneplus/op5911/proprietary/vendor/etc/op5911/oplus_camera_config:$(TARGET_COPY_OUT_VENDOR)/etc/op5911/oplus_camera_config \
+    vendor/oneplus/op5911/proprietary/vendor/etc/op5911/powerscntbl.xml:$(TARGET_COPY_OUT_VENDOR)/etc/op5911/powerscntbl.xml \
+    vendor/oneplus/op5911/proprietary/vendor/usr/keylayout/touchpanel.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/touchpanel.kl
+
 # Log tags: silence MediaTek RIL/IMS chatter on user/userdebug
 include $(DEVICE_PATH)/configs/vendor_logtag.mk
 
@@ -111,3 +133,50 @@ ifneq ($(wildcard $(DEVICE_PATH)/configs/adb_keys),)
 PRODUCT_ADB_KEYS := $(DEVICE_PATH)/configs/adb_keys
 endif
 endif
+
+# Stock ODM VINTF fragments (installed as files; runtime libvintf merges them).
+PRODUCT_COPY_FILES += \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest_dsds.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest_dsds.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest_ss.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest_ss.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/telephony_manifest_dsds.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/telephony_manifest_dsds.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/telephony_manifest_ssss.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/telephony_manifest_ssss.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/android.hardware.power.stats-service.oplus.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/android.hardware.power.stats-service.oplus.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/android.hardware.power.stats.IPowerStats.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/android.hardware.power.stats.IPowerStats.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/device_manifest_communication_center_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/device_manifest_communication_center_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/device_manifest_subsys.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/device_manifest_subsys.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_engineer_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_engineer_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_misc_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_misc_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_nfc_sn100t.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_nfc_sn100t.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplusSensor_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplusSensor_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_bluetooth_audio_extend.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_bluetooth_audio_extend.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_camera_rfi.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_camera_rfi.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_cameraextension_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_cameraextension_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_cammidasservice_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_cammidasservice_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_charger_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_charger_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_cryptoeng.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_cryptoeng.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_displaypanelfeature.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_displaypanelfeature.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_face.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_face.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_felica.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_felica.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_fido.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_fido.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_fingerprint.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_fingerprint.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_gameopt.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_gameopt.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_ifaa.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_ifaa.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_lmvibrator.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_lmvibrator.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_nfcExtns.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_nfcExtns.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_nfc_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_nfc_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_riskdetect.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_riskdetect.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_sendextcamcmd.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_sendextcamcmd.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_stability_project_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_stability_project_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_virtualdevice_audio.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_virtualdevice_audio.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_oplus_virtualdevice_camera.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_oplus_virtualdevice_camera.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_performance_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_performance_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_powermonitor_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_powermonitor_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_rpmh_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_rpmh_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_secure_element.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_secure_element.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_touch_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_touch_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/manifest_transmessage.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/manifest_transmessage.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/oplus_aidl_wifi_service_device_manifest.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/oplus_aidl_wifi_service_device_manifest.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/ormsHalService-default.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/ormsHalService-default.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/vendor.oplus.hardware.olc2_aidl.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/vendor.oplus.hardware.olc2_aidl.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/vendor.oplus.hardware.urcc-service.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/vendor.oplus.hardware.urcc-service.xml \
+    vendor/oneplus/op5911/proprietary/odm/etc/vintf/manifest/vibrator-default.xml:$(TARGET_COPY_OUT_ODM)/etc/vintf/manifest/vibrator-default.xml

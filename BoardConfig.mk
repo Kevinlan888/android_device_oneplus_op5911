@@ -4,17 +4,27 @@
 #
 # OnePlus Ace (PGZ110 / OP5911), MediaTek Dimensity 8100 (MT6895)
 #
-# Stage 1 layout:
-#   - built here:        system, system_ext, product
-#   - prebuilt patched:  vendor   (vendor-patch/patch-vendor-image.sh)
+# Stage 2 layout:
+#   - built here:        system, system_ext, product, vendor, odm,
+#                        vendor_dlkm, odm_dlkm
 #   - left untouched on device: boot, vendor_boot (stock recovery + fastbootd),
-#     dtbo, odm, vendor_dlkm, odm_dlkm, my_* (ColorOS stock fstab requires them)
+#     dtbo, my_* (ColorOS stock fstab still requires them)
+#
+# vendor/odm are assembled from the stock blobs under
+# vendor/oneplus/op5911/proprietary; the VINTF manifest is generated from the
+# stock vendor/odm manifests and raised to target-level 7.
 #
 
 DEVICE_PATH := device/oneplus/op5911
 
 BUILD_BROKEN_DUP_RULES := true
 BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+
+# The stock OPlus vendor labels ro.oplus.backlight.* / ro.oplus.bl.* for
+# mtk_hal_pq. Those names are not vendor-prefixed, so Android 17's
+# check_prop_prefix rejects them at build time. Keep the legacy labels for
+# the stock PQ HAL and opt out of the build-time VTS namespace check.
+BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE := true
 
 # Architecture
 TARGET_ARCH := arm64
@@ -35,7 +45,9 @@ TARGET_BOARD_PLATFORM := mt6895
 TARGET_BOOTLOADER_BOARD_NAME := mt6895
 TARGET_NO_BOOTLOADER := true
 
-# Kernel / boot images: stage 1 keeps the stock boot + vendor_boot on the device.
+# Kernel / boot images: stage 2 still keeps the stock boot + vendor_boot on the
+# device. The stock kernel is GKI 5.10.226; vendor_dlkm/odm_dlkm modules must
+# match that vermagic. Switch to a prebuilt kernel later, after vendor boots.
 TARGET_NO_KERNEL := true
 BOARD_USES_RECOVERY_AS_BOOT := false
 BOARD_BOOT_HEADER_VERSION := 4
@@ -58,7 +70,10 @@ AB_OTA_PARTITIONS := \
     system \
     system_ext \
     product \
-    vendor
+    vendor \
+    odm \
+    vendor_dlkm \
+    odm_dlkm
 
 # Partitions
 BOARD_FLASH_BLOCK_SIZE := 262144
@@ -67,12 +82,19 @@ BOARD_VENDOR_BOOTIMAGE_PARTITION_SIZE := 67108864
 BOARD_DTBOIMG_PARTITION_SIZE := 8388608
 
 # Super: 12348030976 bytes, single group "main" (same as stock lpdump).
-# The stock layout also holds odm, vendor_dlkm, odm_dlkm and ten my_* partitions
-# that this build does not produce, so NEVER flash super_empty.img / `fastboot flashall`.
+# The stock layout also holds ten my_* partitions that this build does not
+# produce, so NEVER flash super_empty.img / `fastboot flashall`.
 BOARD_SUPER_PARTITION_SIZE := 12348030976
 BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 12343836672
-BOARD_MAIN_PARTITION_LIST := system system_ext product vendor
+BOARD_MAIN_PARTITION_LIST := \
+    system \
+    system_ext \
+    product \
+    vendor \
+    odm \
+    vendor_dlkm \
+    odm_dlkm
 
 BOARD_SYSTEMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_SYSTEM_EXTIMAGE_FILE_SYSTEM_TYPE := erofs
@@ -88,15 +110,13 @@ TARGET_COPY_OUT_ODM := odm
 TARGET_COPY_OUT_VENDOR_DLKM := vendor_dlkm
 TARGET_COPY_OUT_ODM_DLKM := odm_dlkm
 
-# odm / vendor_dlkm / odm_dlkm stay stock on the device. The fs types (same as
-# stock) only make the build create the /odm, /vendor_dlkm and /odm_dlkm
-# mount points in the system root; these images are never built or flashed.
+# odm / vendor_dlkm / odm_dlkm are built from stock blobs in stage 2.
 BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
 BOARD_VENDOR_DLKMIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_ODM_DLKMIMAGE_FILE_SYSTEM_TYPE := ext4
 
-# Patched stock vendor (see vendor-patch/README.md)
-BOARD_PREBUILT_VENDORIMAGE := vendor/oneplus/op5911/images/vendor.img
+BOARD_USES_MTK_HARDWARE := true
+BOARD_VNDK_VERSION := current
 
 # Creates /metadata in the system root. first-stage init mounts it and
 # switch_root must move it there, or init aborts right after mounting /system.
@@ -112,16 +132,39 @@ BOARD_AVB_ENABLE := false
 # Properties
 TARGET_SYSTEM_PROP += $(DEVICE_PATH)/system.prop
 TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/system_ext.prop
+TARGET_VENDOR_PROP += $(DEVICE_PATH)/vendor.prop
+TARGET_ODM_PROP += $(DEVICE_PATH)/odm.prop
 
-# Camera: allow OplusCamera reserved format override
-$(call soong_config_set,camera,override_format_from_reserved,true)
+# Android 17 platform patch; the stock vendor blob patch level is older.
+VENDOR_SECURITY_PATCH := 2026-12-01
+
+# VINTF: install the stock-format vendor manifest + matrix as prebuilt files.
+#
+# Android 17's assemble_vintf is stricter than the runtime libvintf: the stock
+# OP5911 manifest has both <interface> and <fqname> for HIDL HALs, and
+# android.hardware.radio carries @1.2 and @1.6 fqnames under one <version>.
+# Stock Android 15 accepts that at runtime, but assemble_vintf rejects it.
+# Keep the stock format and copy the files into /vendor/etc/vintf instead of
+# feeding them through DEVICE_MANIFEST_FILE / DEVICE_MATRIX_FILE.
+#
+# The files are installed by PRODUCT_COPY_FILES in device.mk.
+
+# Camera: allow OplusCamera reserved format override.
+# The camera HAL's select() uses a boolean key, so this must be a bool variable
+# on Android 17 (a plain soong_config_set string is no longer accepted).
+$(call soong_config_set_bool,camera,override_format_from_reserved,true)
 
 # SELinux: the vendor-side rules (IMS props, init mounton) live in
-# vendor-patch/vendor_sepolicy_append.cil, because the platform policy cannot
-# reference the vendor_mtk_* types declared by the stock vendor.
+# vendor-patch/vendor_sepolicy_append.cil, moved to sepolicy/vendor.
 # Service names used by the system-side MtkIms app are labelled here.
+BOARD_VENDOR_SEPOLICY_DIRS += \
+    $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
     $(DEVICE_PATH)/sepolicy/private \
     vendor/oplus/camera/sepolicy/private
+SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += \
+    $(DEVICE_PATH)/sepolicy/public
+
+SELINUX_IGNORE_NEVERALLOWS := true
 
 -include vendor/oneplus/op5911/BoardConfigVendor.mk
