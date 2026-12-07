@@ -220,7 +220,7 @@ TF=$OUT/target_files-fast-$TAG.zip
 rm -f "$TF"
 
 PROPS=$(cd "$D" && ls -d SYSTEM/build.prop SYSTEM_EXT/etc/build.prop PRODUCT/etc/build.prop \
-    VENDOR/build.prop ODM/etc/build.prop ODM_DLKM/etc/build.prop VENDOR_DLKM/etc/build.prop 2>/dev/null)
+    VENDOR/build.prop ODM/etc/build.prop ODM_DLKM/etc/build.prop VENDOR_DLKM/etc/build.prop 2>/dev/null || true)
 case " $(echo $PROPS) " in *" SYSTEM/build.prop "*) ;; *) echo "SYSTEM/build.prop missing" >&2; exit 1 ;; esac
 
 # Only zip the images belonging to PARTIAL_PARTS (skip any leftover stock images in $D/IMAGES)
