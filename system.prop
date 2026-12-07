@@ -4,3 +4,7 @@ ro.sf.lcd_density=480
 # OplusCamera package name read by MTK HAL (libcustomer_cameradata) and OplusCameraManager
 # so OplusCamera is recognized as the system camera (enables 64MP remosaic & OPLUS ISP).
 ro.oplus.system.camera.name=com.oplus.camera
+
+# Debug bring-up: enable ADB and root adbd by default
+persist.sys.usb.config=adb
+service.adb.root=1
