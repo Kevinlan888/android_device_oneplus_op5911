@@ -70,10 +70,8 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/sysconfig/op5911-power-whitelist.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/sysconfig/op5911-power-whitelist.xml \
     $(DEVICE_PATH)/configs/default-permissions/default-permissions-op5911.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-op5911.xml
 
-# IMS (MediaTek, TrebleDroid ims-mtk-u)
-PRODUCT_PACKAGES += \
-    MtkIms \
-    privapp-permissions-com.mediatek.ims.xml
+# IMS (MediaTek, vendor/mediatek/ims)
+$(call inherit-product, vendor/mediatek/ims/ims.mk)
 
 # Fingerprint: stock declares this in my_product, which AOSP does not read.
 # SystemServer only starts FingerprintService when the feature is present.
