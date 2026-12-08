@@ -1,0 +1,3 @@
+# Allow cameraserver to publish the active camera client package name via
+# oplus.camera.packname so MTK/OPLUS camera HAL recognizes OplusCamera.
+set_prop(cameraserver, exported_system_prop)

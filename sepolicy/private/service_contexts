@@ -3,3 +3,6 @@
 mtkIms    u:object_r:radio_service:s0
 mwis      u:object_r:radio_service:s0
 wfo       u:object_r:radio_service:s0
+
+# Camera
+oplusoiface    u:object_r:oplusoiface_service:s0

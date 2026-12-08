@@ -288,3 +288,7 @@ Observed on the GSI:
   (BUILD.md 5.1), ~1 min for an incremental, ~7 min for a full package.
 - Still open: other touch gestures, `nrmodeswitcher`, livedisplay, and a vendor built from
   source. (A build with `BUILD_NUMBER` set is now the normal OTA build path.)
+
+## Credits
+
+- **OplusCamera & OnePlusGallery integration**: Based on `proprietary_vendor_oplus_camera` (OnePlus 12 / OPLUS camera packaging, `oplus-fwk` stubs, APK split/assembly, and SELinux policy) by **pjgowtham**, **DevInfinix**, **sx75**, **chandu078**, **Kunmun**, **Albert I**, and **dianlujitao**, merged into `device/oneplus/op5911` and `vendor/oneplus/op5911/camera` and adapted for OP5911 (MT6895).
