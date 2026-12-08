@@ -148,8 +148,14 @@ PF=$OUT/recovery-build-$INCR.props
     echo "ro.build.version.security_patch=$(prop ro.build.version.security_patch "$S")"
 } > "$PF"
 sed 's/^/   /' "$PF"
-RECOVERY_BUILD_PROPS=$PF "$DEV/vendor_boot-patch/build-recovery.sh" \
-    "$OP5911_STOCK_VENDOR_BOOT" "$OP5911_STOCK_BOOT" | grep -E 'permissive|sanitized|vendor_boot-recovery.img'
+if [ "${OP5911_PERMISSIVE:-0}" = "1" ]; then
+    RECOVERY_BUILD_PROPS=$PF "$DEV/vendor_boot-patch/build-recovery-debug.sh" \
+        "$OP5911_STOCK_VENDOR_BOOT" "$OP5911_STOCK_BOOT" | grep -E 'permissive|sanitized|vendor_boot-recovery'
+    cp -f "$IM/vendor_boot-recovery-debug.img" "$IM/vendor_boot-recovery.img"
+else
+    RECOVERY_BUILD_PROPS=$PF "$DEV/vendor_boot-patch/build-recovery.sh" \
+        "$OP5911_STOCK_VENDOR_BOOT" "$OP5911_STOCK_BOOT" | grep -E 'permissive|sanitized|vendor_boot-recovery.img'
+fi
 
 # First install boots a temporary recovery from slot A, then sideloads the full
 # OTA into slot B. This small bootstrap set (~116 MB) replaces the old 12.3 GB
