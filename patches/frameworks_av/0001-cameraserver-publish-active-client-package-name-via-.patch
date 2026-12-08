@@ -1,0 +1,30 @@
+From 21b61ffe42b1a936aa48eabfc09dc1422fadf4ba Mon Sep 17 00:00:00 2001
+From: kevin <kevin@kevinlan.com>
+Date: Tue, 8 Dec 2026 17:00:24 +0800
+Subject: [PATCH] cameraserver: publish active client package name via
+ oplus.camera.packname
+
+OPLUS/MTK camera HAL (libcustomer_cameradata.so / OplusCheckStream) checks
+the oplus.camera.packname property to identify OplusCamera and allow 64MP
+remosaic (9248x6936) YUV stream configuration.
+---
+ services/camera/libcameraservice/api2/CameraDeviceClient.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/services/camera/libcameraservice/api2/CameraDeviceClient.cpp b/services/camera/libcameraservice/api2/CameraDeviceClient.cpp
+index d2804f3..e93e703 100644
+--- a/services/camera/libcameraservice/api2/CameraDeviceClient.cpp
++++ b/services/camera/libcameraservice/api2/CameraDeviceClient.cpp
+@@ -114,6 +114,9 @@ CameraDeviceClient::CameraDeviceClient(
+             getPackageName());
+     mPrivilegedClient = it != privilegedClientList.end();
+ 
++    // Publish active camera client package name for OPLUS/MTK camera HAL.
++    android::base::SetProperty("oplus.camera.packname", getPackageName());
++
+     ATRACE_CALL();
+     ALOGV("CameraDeviceClient %s: Opened", cameraId.c_str());
+ }
+-- 
+2.47.3
+
