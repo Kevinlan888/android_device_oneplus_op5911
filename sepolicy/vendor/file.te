@@ -1,0 +1,2 @@
+# MediaTek GED GPU driver proc node
+type proc_ged, fs_type, proc_type;
