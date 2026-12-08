@@ -131,7 +131,9 @@ sed -i \
     -e 's/^ro\.debuggable=.*/ro.debuggable=1/' \
     -e 's/^ro\.build\.type=.*/ro.build.type=userdebug/' \
     -e 's/^ro\.secure=.*/ro.secure=0/' \
+    -e 's/^ro\.adb\.secure=.*/ro.adb.secure=0/' \
     "$WORK/rd/prop.default"
+grep -q '^ro.adb.secure=' "$WORK/rd/prop.default" || echo 'ro.adb.secure=0' >> "$WORK/rd/prop.default"
 grep -q '^ro.debuggable=' "$WORK/rd/prop.default" || echo 'ro.debuggable=1' >> "$WORK/rd/prop.default"
 grep -nE '^(ro\.debuggable|ro\.build\.type|ro\.secure)=' "$WORK/rd/prop.default" | sed 's/^/   /'
 

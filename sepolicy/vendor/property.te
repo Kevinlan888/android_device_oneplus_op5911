@@ -1,0 +1,2 @@
+# OP5911: ro.oplus.backlight.* / ro.oplus.bl.* polled by mtk_hal_pq
+vendor_internal_prop(vendor_mtk_pq_ro_prop)

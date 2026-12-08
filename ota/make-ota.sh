@@ -52,7 +52,7 @@ SPL=${OP5911_SPL:-2025-07-01}
 # target-files IMAGES directory. Only the OPlus my_* product partitions are
 # still taken from stock.
 STOCK_PARTS="my_product my_engineering my_company my_carrier my_region my_heytap my_manifest"
-DYN="system system_ext product vendor $STOCK_PARTS"
+DYN="system system_ext product vendor odm vendor_dlkm odm_dlkm $STOCK_PARTS"
 # Per-slot kernel + vbmeta sub-partitions (always included in full OTA).
 BOOT_PARTS="boot dtbo vbmeta_system vbmeta_vendor"
 # Low-level MediaTek bootloader/TEE/modem/coprocessor firmware (17 partitions).
@@ -193,7 +193,14 @@ done
 tot=0; for p in $DYN; do tot=$((tot + $(stat -c %s "$D/IMAGES/$p.img"))); done
 echo "   payload: $(tr '\n' ' ' < "$D/META/ab_partitions.txt")"
 echo "   dynamic size per slot $tot, x2 = $((tot*2)) (super group $SUPER_GROUP)"
-[ $((tot*2)) -le $SUPER_GROUP ] || { echo "two slots do not fit in super" >&2; exit 1; }
+if [ $((tot*2)) -gt $SUPER_GROUP ]; then
+    if [ "${OP5911_ALLOW_SINGLE_SLOT:-0}" = "1" ]; then
+        echo "   WARNING: two slots ($((tot*2))) > super ($SUPER_GROUP); single-slot ($tot) fits, clear inactive slot before sideloading" >&2
+        [ $tot -le $SUPER_GROUP ] || { echo "single slot does not fit in super" >&2; exit 1; }
+    else
+        echo "two slots do not fit in super" >&2; exit 1
+    fi
+fi
 
 echo "=== [7/8] safety: recovery in this vendor_boot must never auto-format"
 W=$(mktemp -d "$TOP/out/op5911-ota-check.XXXXXX"); trap 'rm -rf "$W"' EXIT
