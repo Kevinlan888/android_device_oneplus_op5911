@@ -115,8 +115,24 @@ for p in SYSTEM/build.prop SYSTEM_EXT/etc/build.prop PRODUCT/etc/build.prop ODM/
 done
 echo "   packaging fingerprint: $FP"
 
-echo "=== [3/8] (re)build system/system_ext/product images from the edited tree"
-rm -f "$D"/IMAGES/{system,system_ext,product}.{img,map} "$D"/META/care_map.{pb,txt}
+echo "=== [3/8] strip shadowing AOSP-17 libs from VENDOR/lib{,64} (stock vendor is VNDK-31) and rebuild images"
+python3 - "$D/VENDOR" "$TOP/vendor/oneplus/op5911/proprietary/vendor" << 'PYEOF'
+import os, sys
+dv, pv = sys.argv[1], sys.argv[2]
+removed = 0
+for sub in ("lib", "lib64"):
+    dsub, psub = os.path.join(dv, sub), os.path.join(pv, sub)
+    if not os.path.isdir(dsub):
+        continue
+    for f in sorted(os.listdir(dsub)):
+        dp = os.path.join(dsub, f)
+        pp = os.path.join(psub, f)
+        if os.path.isfile(dp) and not os.path.islink(dp) and not os.path.exists(pp):
+            os.remove(dp)
+            removed += 1
+print(f"   stripped {removed} extra AOSP-17 libs from VENDOR/lib{{,64}} (keeping VNDK-31 clean)")
+PYEOF
+rm -f "$D"/IMAGES/{system,system_ext,product,vendor}.{img,map} "$D"/META/care_map.{pb,txt}
 add_img_to_target_files -a "$D"
 
 echo "=== [4/8] vendor image: source-built from target-files"

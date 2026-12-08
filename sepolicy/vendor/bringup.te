@@ -1,0 +1,13 @@
+# OP5911 Android 17 Stage 2 bring-up vendor sepolicy rules (from permissive AVC capture)
+allow hal_bootctl_default block_device:blk_file { getattr open read write };
+allow hal_graphics_composer_default device:chr_file ioctl;
+allow hal_graphics_composer_default hal_graphics_allocator_hwservice:hwservice_manager find;
+allow hal_graphics_composer_default hal_graphics_allocator_service:service_manager find;
+allow hal_graphics_composer_default hal_graphics_composer_default:netlink_kobject_uevent_socket read;
+allow hal_graphics_composer_default hidl_memory_hwservice:hwservice_manager find;
+allow hal_graphics_composer_default proc:file ioctl;
+allow hal_health_default sysfs:file { getattr open read };
+allow vendor_init debugfs_tracing_instances:dir { add_name create write };
+allow vendor_init debugfs_tracing_instances:file write;
+allow vendor_init proc:file write;
+allow vendor_init proc_drop_caches:file write;
