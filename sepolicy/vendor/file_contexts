@@ -436,3 +436,19 @@
 /dev/mtk_disp.*                                     u:object_r:graphics_device:s0
 /dev/mtkfb_vsync(/.*)?                              u:object_r:graphics_device:s0
 /dev/hdmitx(/.*)?                                   u:object_r:graphics_device:s0
+
+# Core AOSP block device labels (required by PersistentDataBlockService, misctrl, update_engine, vold)
+/dev/block/by-name/frp                                       u:object_r:frp_block_device:s0
+/dev/block/by-name/misc                                      u:object_r:misc_block_device:s0
+/dev/block/by-name/metadata                                  u:object_r:metadata_block_device:s0
+/dev/block/by-name/super                                     u:object_r:super_block_device:s0
+/dev/block/by-name/userdata                                  u:object_r:userdata_block_device:s0
+/dev/block/by-name/boot_[ab]                                 u:object_r:boot_block_device:s0
+/dev/block/by-name/vendor_boot_[ab]                          u:object_r:boot_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/frp         u:object_r:frp_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/misc        u:object_r:misc_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/metadata    u:object_r:metadata_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/super       u:object_r:super_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/userdata    u:object_r:userdata_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/boot_[ab]   u:object_r:boot_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/vendor_boot_[ab] u:object_r:boot_block_device:s0
