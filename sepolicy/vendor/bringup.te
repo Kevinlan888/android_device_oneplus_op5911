@@ -58,3 +58,23 @@ allow init unlabeled:file { append create getattr ioctl lock map open read renam
 # Enforcing round 5 (verified via secilc hot-load): camera V4L2 video_device & eara_io fifo
 allow init { camera_device graphics_device nfc_device sensors_device video_device }:chr_file { getattr ioctl map open read write };
 allow init vendor_data_file:fifo_file { getattr open read write };
+
+# Enforcing round 6: cold-boot init/servicemanager/insmod/vendor_init/zram/update_engine
+allow init servicemanager:binder { call transfer };
+allow init vendor_file:file execute_no_trans;
+allow init self:capability sys_module;
+allow init vendor_file:system module_load;
+allow init hal_gnss_service:service_manager add;
+allow init socket_device:sock_file { getattr open read unlink write };
+allow init system_server:fd use;
+allow init vendor_data_file:file lock;
+allow init self:netlink_socket { bind create getattr read setopt write };
+allow init block_device:blk_file { getattr ioctl open read write };
+allow vendor_init proc_watermark_boost_factor:file write;
+allow vendor_init proc_sched:file write;
+allow vendor_init tmpfs:dir { add_name create write };
+allow vendor_init debugfs:file setattr;
+allow toolbox ram_device:blk_file { getattr ioctl open read write };
+allow toolbox self:capability dac_read_search;
+allow update_engine block_device:blk_file { getattr lock open read };
+allow vold_prepare_subdirs self:capability fsetid;
