@@ -1,7 +1,26 @@
-# LineageOS 22.2 device tree: OnePlus Ace (PGZ110 / OP5911, MT6895)
+# Android 17 (Evolution X 12.4) device tree: OnePlus Ace (PGZ110 / OP5911, MT6895)
 
-> **Build and OTA packaging: see [BUILD.md](BUILD.md). User flashing guide: see [FLASHING.md](FLASHING.md).**
-> The flashing notes further down in this README describe the stage-1 bring-up and are kept for history.
+> **Build and OTA packaging: see [BUILD.md](BUILD.md). User flashing guide: see [FLASHING.md](FLASHING.md). Android 17 bring-up lessons & troubleshooting: see [EXP.md](EXP.md).**
+> The stage-1 sections further down in this README are kept for historical reference.
+
+## Current Status (Stage 2 — Android 17 / `cp2a`)
+
+| Partition | Source |
+|---|---|
+| `system`, `system_ext`, `product` | built from source (Evolution X 12.4 / Android 17) |
+| `vendor`, `odm`, `vendor_dlkm`, `odm_dlkm` | **built from source** (Stage 2, paired with stock VNDK-31 blobs; `make-ota.sh` strips ~177 shadowing AOSP-17 libs from `vendor/lib{,64}`) |
+| `vendor_boot` | stock v4 geometry with AOSP recovery grafted in (`vendor_boot-patch/build-recovery.sh`), default **SELinux Enforcing** |
+| `boot`, `dtbo`, `vbmeta*`, `my_*` | stock ColorOS `PGZ110_15.0.0.1101` set |
+
+### Highlights & Verified Features (SELinux Enforcing)
+- **SELinux Enforcing**: Cold-boots directly into `Enforcing` mode; integrates LineageOS `device/mediatek/sepolicy_vndr` (`lineage-24.0`) plus device-specific rules (`sepolicy/vendor/` & `sepolicy/private/`).
+- **Display & 120Hz Touch**: Tuned `debug.sf.*.duration` in `vendor.prop` (`6.5ms/10.5ms SF + 11.6ms app = 18.1ms`, replacing ColorOS stock fallback `47.6ms`) for responsive 120Hz touch.
+- **OplusCamera (incl. 64MP remosaic) & OnePlusGallery**: Merged directly into `device/oneplus/op5911` and `vendor/oneplus/op5911/camera/` (no separate `vendor/oplus/camera` repo needed). Requires the 1-line `frameworks/av` patch in [`patches/frameworks_av/`](patches/frameworks_av/) to publish `oplus.camera.packname`.
+- **IMS / VoLTE**: Uses `vendor/mediatek/ims` (`ImsService`) inlined in `device.mk` with `persist.dbg.wfc_avail_ovr=0` (avoids Android 17 `PackageTagsList.includes` removal).
+- **Verified working under Enforcing**: Cold boot, screen wake/sleep, PIN/GateKeeper (lockscreen & Settings), fingerprint, face unlock, Wi-Fi, audio, voice calls, AOSP camera & OplusCamera (including 64MP), A/B OTA updates (full & incremental).
+- **Known notes**:
+  - Real-time full-screen window blur (`KawaseDualFilterV2`) can drop frames at 120Hz on Mali-G610; disabling "Allow window-level blurs" in Developer Options makes notification shade animations smooth.
+  - Native call recording is currently unavailable while `"Voice Call In"` (`AUDIO_DEVICE_IN_TELEPHONY_RX`) is omitted from `audio_policy_configuration.xml`.
 
 ## Stage 1: what is built and what stays stock
 
@@ -292,3 +311,5 @@ Observed on the GSI:
 ## Credits
 
 - **OplusCamera & OnePlusGallery integration**: Based on `proprietary_vendor_oplus_camera` (OnePlus 12 / OPLUS camera packaging, `oplus-fwk` stubs, APK split/assembly, and SELinux policy) by **pjgowtham**, **DevInfinix**, **sx75**, **chandu078**, **Kunmun**, **Albert I**, and **dianlujitao**, merged into `device/oneplus/op5911` and `vendor/oneplus/op5911/camera` and adapted for OP5911 (MT6895).
+- **MediaTek Vendor SELinux**: [`LineageOS/android_device_mediatek_sepolicy_vndr`](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr) (`lineage-24.0`).
+- **MediaTek IMS**: `vendor/mediatek/ims` (The CipherOS Project).
