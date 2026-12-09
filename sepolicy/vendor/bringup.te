@@ -1,5 +1,11 @@
 # OP5911 Android 17 Stage 2 bring-up vendor sepolicy rules (from permissive AVC capture)
-allow hal_bootctl_default block_device:blk_file { getattr open read write };
+# MTK bootctrl HAL (markBootSuccessful / setActiveBootSlot on UFS /dev/block/sdc, para, bsg)
+allow hal_bootctl_default block_device:blk_file { getattr ioctl open read write };
+allow hal_bootctl_default boot_block_device:blk_file { getattr ioctl open read write };
+allow hal_bootctl_default device:chr_file { getattr ioctl open read write };
+allow hal_bootctl_default sysfs:dir { getattr open read search };
+allow hal_bootctl_default sysfs:file { getattr open read };
+allow hal_bootctl_default self:capability sys_rawio;
 allow hal_graphics_composer_default device:chr_file ioctl;
 allow hal_graphics_composer_default hal_graphics_allocator_hwservice:hwservice_manager find;
 allow hal_graphics_composer_default hal_graphics_allocator_service:service_manager find;
@@ -115,3 +121,6 @@ allow vendor_init { default_prop exported_system_prop }:property_service set;
 allow hal_graphics_composer_default default_android_hwservice:hwservice_manager find;
 allow system_server op5911_vendor_hal:process signal;
 allow audioserver vendor_default_prop:file { getattr map open read };
+
+# IMS dual-SIM primary slot property (persist.vendor.radio.simswitch)
+allow radio vendor_default_prop:file { getattr map open read };
