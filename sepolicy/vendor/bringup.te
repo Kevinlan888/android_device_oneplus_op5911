@@ -26,3 +26,13 @@ allow hwservicemanager init:binder { call transfer };
 allow radio default_android_service:service_manager find;
 allow init self:netlink_xfrm_socket { read setopt write };
 allow init self:capability sys_nice;
+
+# Enforcing round 2: remaining boot & gatekeeper/system_server/priv_app/radio rules
+allow { bluetooth priv_app system_server } init:binder { call transfer };
+allow init { bluetooth priv_app system_server self }:binder { call transfer };
+allow init same_process_hal_file:file execute;
+allow init audio_device:chr_file { getattr ioctl open read write };
+allow init ram_device:blk_file { getattr ioctl open read write };
+allow init self:capability2 wake_alarm;
+allow radio default_android_hwservice:hwservice_manager find;
+allow { hal_gatekeeper_default hal_keymint_default } tee_device:chr_file { getattr ioctl open read write };

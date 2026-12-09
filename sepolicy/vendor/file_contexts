@@ -420,3 +420,19 @@
 /vendor/firmware/valhall-1691526.wa u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/egl(/.*)? u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/hw/vulkan\.mt6895\.so u:object_r:same_process_hal_file:s0
+
+# TEE (Trustonic Mobicore / GenieZone / Trusty) - required by gatekeeper/keymint/drm in enforcing
+/dev/mobicore.*                                     u:object_r:tee_device:s0
+/dev/t-base-tui                                     u:object_r:tee_device:s0
+/dev/trusty-ipc-dev0                                u:object_r:tee_device:s0
+/dev/nebula-ipc-dev0                                u:object_r:tee_device:s0
+/dev/teei_loader                                    u:object_r:tee_device:s0
+/dev/trustzone                                      u:object_r:tee_device:s0
+
+# NFC & MTK display devices
+/dev/pn553                                          u:object_r:nfc_device:s0
+/dev/nq-nci                                         u:object_r:nfc_device:s0
+/dev/tms_nfc                                        u:object_r:nfc_device:s0
+/dev/mtk_disp.*                                     u:object_r:graphics_device:s0
+/dev/mtkfb_vsync(/.*)?                              u:object_r:graphics_device:s0
+/dev/hdmitx(/.*)?                                   u:object_r:graphics_device:s0
