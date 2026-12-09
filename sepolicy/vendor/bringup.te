@@ -36,3 +36,11 @@ allow init ram_device:blk_file { getattr ioctl open read write };
 allow init self:capability2 wake_alarm;
 allow radio default_android_hwservice:hwservice_manager find;
 allow { hal_gatekeeper_default hal_keymint_default } tee_device:chr_file { getattr ioctl open read write };
+
+# Enforcing round 3: allocator@4.0 (all apps), keymint/gatekeeper TEE, cameraserver, eara_io
+allow { appdomain cameraserver } init:binder { call transfer };
+allow init { appdomain cameraserver }:binder { call transfer };
+allow init tee_device:chr_file { getattr ioctl open read write };
+allow hal_gatekeeper_default mnt_vendor_file:dir search;
+allow init same_process_hal_file:file { execute getattr map open read };
+allowxperm init proc:file ioctl { 0x6700-0x67ff };
