@@ -114,6 +114,9 @@
     </scenario>
     <scenario powerhint="MTKPOWER_HINT_APP_TOUCH">
         <data cmd="PERF_RES_POWERHAL_TOUCH_BOOST_NOTIFY_TOUCH_EVENT" param1="1"></data>
+        <data cmd="PERF_RES_GPU_GED_TIMER_BASE_DVFS_MARGIN" param1="50"></data>
+        <data cmd="PERF_RES_GPU_GED_LOADING_BASE_DVFS_STEP" param1="16"></data>
+        <data cmd="PERF_RES_GPU_FREQ_MIN" param1="24"></data>
     </scenario>
     <scenario powerhint="MTKPOWER_HINT_GALLERY_BOOST">
         <data cmd="PERF_RES_CPUFREQ_PERF_MODE" param1="1"></data>
