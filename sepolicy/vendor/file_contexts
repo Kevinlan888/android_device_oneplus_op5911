@@ -1,25 +1,6 @@
 # GPU & DRM devices (required for apps & SurfaceFlinger in enforcing mode)
-/dev/mali.*                                         u:object_r:gpu_device:s0
-/dev/dri(/.*)?                                      u:object_r:gpu_device:s0
 
 # MediaTek DMA-BUF heaps (match stock vendor_file_contexts)
-/dev/dma_heap/mtk_mm                                u:object_r:dmabuf_system_heap_device:s0
-/dev/dma_heap/mtk_mm-uncached                       u:object_r:dmabuf_system_heap_device:s0
-/dev/dma_heap/mtk_svp_region                        u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_wfd_region                        u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_prot_region                       u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_2d_fr_region                      u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_svp_page-uncached                 u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_wfd_page-uncached                 u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_prot_page-uncached                u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_svp_region-aligned                u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_wfd_region-aligned                u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_prot_region-aligned               u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_2d_fr_region-aligned              u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_sapu_data_shm_region              u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_sapu_engine_shm_region            u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_sapu_data_shm_region-aligned      u:object_r:dmabuf_system_secure_heap_device:s0
-/dev/dma_heap/mtk_sapu_engine_shm_region-aligned    u:object_r:dmabuf_system_secure_heap_device:s0
 
 # Same-Process HAL (SP-HAL) libraries loaded inside app processes (from stock vendor_file_contexts)
 /(vendor|odm)/lib(64)?/libmsnativefilter\.so u:object_r:same_process_hal_file:s0
@@ -332,117 +313,19 @@
 /(vendor|odm)/lib(64)?/libsaveshaderbin\.so u:object_r:same_process_hal_file:s0
 /(vendor|odm)/lib(64)?/vendor\.oplus\.hardware\.sendextcamcmd-V1-service-impl\.so u:object_r:same_process_hal_file:s0
 /(vendor|odm)/lib(64)?/vendor\.oplus\.hardware\.sendextcamcmd-V1-ndk_platform\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/gralloc\.mt[0-9]+[a-z]*\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/gralloc\.rogue\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/mt[0-9]+[a-z]*/gralloc\.rogue\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/vulkan\.mt[0-9]+\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/vulkan\.mtk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/vulkan\.mali\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/vulkan\.mali\.mt[0-9]+\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/mt[0-9]+/vulkan\.mali\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/mt[0-9]+/vulkan\.mtk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgpudataproducer\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgpudataproducer\.mt[0-9]+\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+\/libgpudataproducer\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libIMGegl\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libglslcompiler\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libPVRScopeServices\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libsrv_um\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libmpvr\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libPVRMtkutils\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libusc\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libtqvalidate\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libPVROCL\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libufwriter\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libmemtrack_GL\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libPVRTrace\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libIMGegl\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libglslcompiler\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libPVRScopeServices\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libsrv_um\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libmpvr\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libPVRMtkutils\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libusc\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libtqvalidate\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libPVROCL\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libufwriter\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libmemtrack_GL\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libPVRTrace\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libGLES_mali\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgralloc_extra\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgpu_aux\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgpud\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgralloc_metadata\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libgralloctypes_mtk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libged\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/arm\.graphics-V1-ndk_platform\.so u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/mt[0-9]+[a-z]*/arm\.graphics-V1-ndk_platform\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libdrm\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libion_mtk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libion_ulit\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mtk_cache\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/arm\.graphics-ndk_platform\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/arm\.graphics-ndk_platform\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/android\.hardware\.graphics\.mapper@2\.0-impl-2\.1\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/hw/android\.hardware\.graphics\.mapper@4\.0-impl-mediatek\.so u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/hw/mt[0-9]+[a-z]*/android\.hardware\.graphics\.mapper@4\.0-impl-mediatek\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/vendor\.mediatek\.hardware\.mms@[0-9]\.[0-9]\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libdpframework\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libdpframework\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libpq_cust_base\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libpq_cust_base\.so u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/vendor\.mediatek\.hardware\.pq@[0-9]\.[0-9]\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libpq_prot\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libpq_prot\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libhdrvideo\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libscltm\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libaal_mtk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/vendor\.mediatek\.hardware\.mmagent@[0-9]\.[0-9]\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mt[0-9]+[a-z]*/libaiselector\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libaispq\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/vendor\.mediatek\.hardware\.gpu@1\.0.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libladder\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libtflite_mtk.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libnir_neon_driver_ndk.mtk.vndk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libcmdl_ndk.mtk.vndk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libarmnn_ndk.mtk.vndk\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libm4u\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libneuron_platform.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libion_mtk.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/mtk_cache.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libvpu.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libOpenCL\.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libDefaultFpsActor.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libNoFpsActor.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libFrameRecord.so u:object_r:same_process_hal_file:s0
-/vendor/lib(64)?/libVkLayer_mtk_rt_sdk.so u:object_r:same_process_hal_file:s0
-/vendor/firmware/mali_csffw.bin u:object_r:same_process_hal_file:s0
-/vendor/firmware/valhall-1691526.wa u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/egl(/.*)? u:object_r:same_process_hal_file:s0
 /vendor/lib(64)?/hw/vulkan\.mt6895\.so u:object_r:same_process_hal_file:s0
 
 # TEE (Trustonic Mobicore / GenieZone / Trusty) - required by gatekeeper/keymint/drm in enforcing
 /dev/mobicore.*                                     u:object_r:tee_device:s0
-/dev/t-base-tui                                     u:object_r:tee_device:s0
-/dev/trusty-ipc-dev0                                u:object_r:tee_device:s0
-/dev/nebula-ipc-dev0                                u:object_r:tee_device:s0
-/dev/teei_loader                                    u:object_r:tee_device:s0
-/dev/trustzone                                      u:object_r:tee_device:s0
 
 # NFC & MTK display devices
 /dev/pn553                                          u:object_r:nfc_device:s0
-/dev/nq-nci                                         u:object_r:nfc_device:s0
-/dev/tms_nfc                                        u:object_r:nfc_device:s0
-/dev/mtk_disp.*                                     u:object_r:graphics_device:s0
-/dev/mtkfb_vsync(/.*)?                              u:object_r:graphics_device:s0
-/dev/hdmitx(/.*)?                                   u:object_r:graphics_device:s0
 
 # Core AOSP block device labels (required by PersistentDataBlockService, misctrl, update_engine, vold)
-/dev/block/by-name/frp                                       u:object_r:frp_block_device:s0
-/dev/block/by-name/misc                                      u:object_r:misc_block_device:s0
-/dev/block/by-name/metadata                                  u:object_r:metadata_block_device:s0
-/dev/block/by-name/super                                     u:object_r:super_block_device:s0
-/dev/block/by-name/userdata                                  u:object_r:userdata_block_device:s0
 /dev/block/by-name/boot_[ab]                                 u:object_r:boot_block_device:s0
 /dev/block/by-name/vendor_boot_[ab]                          u:object_r:boot_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/frp         u:object_r:frp_block_device:s0
@@ -454,13 +337,11 @@
 /dev/block/platform/soc/112b0000\.ufshci/by-name/vendor_boot_[ab] u:object_r:boot_block_device:s0
 
 # Remaining AOSP-typed devices from stock vendor_file_contexts
-/dev/block/zram0                                             u:object_r:swap_block_device:s0
 /dev/block/by-name/dtbo_[ab]                                 u:object_r:dtbo_block_device:s0
-/dev/block/by-name/md_udc                                    u:object_r:metadata_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/dtbo_[ab]  u:object_r:dtbo_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/md_udc     u:object_r:metadata_block_device:s0
-/dev/p73                                                     u:object_r:secure_element_device:s0
-/dev/tms_ese                                                 u:object_r:secure_element_device:s0
-/dev/ion(/.*)?                                               u:object_r:ion_device:s0
-/dev/rtc[0-9]+                                               u:object_r:rtc_device:s0
 /dev/hidraw[0-9]*                                            u:object_r:hidraw_device:s0
+
+# MT6895 112b0000.ufshci vbmeta & para (for update_engine and hal_bootctl_default)
+/dev/block/platform/soc/112b0000\.ufshci/by-name/vbmeta(_system|_vendor)?(_[ab])? u:object_r:vbmeta_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/para        u:object_r:para_block_device:s0

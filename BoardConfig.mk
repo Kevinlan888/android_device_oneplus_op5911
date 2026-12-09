@@ -162,6 +162,8 @@ $(call soong_config_set_bool,camera,override_format_from_reserved,true)
 # SELinux: the vendor-side rules (IMS props, init mounton) live in
 # vendor-patch/vendor_sepolicy_append.cil, moved to sepolicy/vendor.
 # Service names used by the system-side MtkIms app are labelled here.
+include device/mediatek/sepolicy_vndr/SEPolicy.mk
+
 BOARD_VENDOR_SEPOLICY_DIRS += \
     $(DEVICE_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
