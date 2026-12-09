@@ -355,3 +355,27 @@
 /vendor/bin/flashagingftm                                    u:object_r:op5911_vendor_hal_exec:s0
 /vendor/bin/permission_check                                 u:object_r:op5911_vendor_hal_exec:s0
 /vendor/bin/sbltestreportftm                                 u:object_r:op5911_vendor_hal_exec:s0
+
+# OPLUS fingerprint & oplusreserve1
+/dev/silead_fp                                               u:object_r:silead_fp_device:s0
+/dev/block/by-name/oplusreserve1                             u:object_r:oplusreserve_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/oplusreserve1 u:object_r:oplusreserve_block_device:s0
+
+# MT6895 112b0000.ufshci paths for MTK firmware partitions (used by update_engine)
+/dev/block/platform/soc/112b0000\.ufshci/by-name/gpueb(_[ab])?      u:object_r:gpueb_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/lk(_[ab])?         u:object_r:lk_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/tee([12]|_[ab])    u:object_r:tee_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/gz([12]|_[ab])     u:object_r:gz_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/scp(_[ab])?        u:object_r:scp_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/sspm(_[ab])?       u:object_r:sspm_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/mcupm(_[ab])?      u:object_r:mcupmfw_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/spmfw(_[ab])?      u:object_r:spmfw_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/dpm(_[ab])?        u:object_r:dpm_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/vcp(_[ab])?        u:object_r:vcp_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/ccu(_[ab])?        u:object_r:ccu_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/apusys(_[ab])?     u:object_r:apusys_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/audio_dsp(_[ab])?  u:object_r:audio_dsp_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/mvpu_algo(_[ab])?  u:object_r:mvpu_algo_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/pi_img(_[ab])?     u:object_r:pi_img_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/md1img(_[ab])?     u:object_r:md_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/mcf_ota(_[ab])?    u:object_r:mcf_ota_block_device:s0

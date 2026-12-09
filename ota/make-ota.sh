@@ -21,10 +21,11 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 DEV=$(dirname "$HERE")
 TOP=$(cd "$DEV/../../.." && pwd)
 INCR_FROM=
-WITH_FIRMWARE=0
+WITH_FIRMWARE=1
 while [ $# -gt 0 ]; do
     case $1 in
         --with-firmware) WITH_FIRMWARE=1; shift ;;
+        --no-firmware) WITH_FIRMWARE=0; shift ;;
         --incremental-from) INCR_FROM=$(readlink -f "$2"); shift 2 ;;
         *) echo "unknown arg $1" >&2; exit 2 ;;
     esac

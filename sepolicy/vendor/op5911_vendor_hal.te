@@ -13,3 +13,26 @@ allow op5911_vendor_hal domain:fd use;
 allow op5911_vendor_hal service_manager_type:service_manager { add find };
 allow op5911_vendor_hal hwservice_manager_type:hwservice_manager { add find };
 allow op5911_vendor_hal vndservice_manager_type:service_manager { add find };
+
+# OPLUS-specific device types (not in device/mediatek/sepolicy_vndr)
+type silead_fp_device, dev_type;
+type oplusreserve_block_device, dev_type;
+
+# Observed OPLUS / ODM HAL permissions (fingerprint@2.1, charger, touch, etc.)
+allow op5911_vendor_hal silead_fp_device:chr_file rw_file_perms;
+allow op5911_vendor_hal oplusreserve_block_device:blk_file rw_file_perms;
+allow op5911_vendor_hal self:netlink_kobject_uevent_socket read;
+allow op5911_vendor_hal self:netlink_route_socket read;
+allow op5911_vendor_hal self:netlink_socket { read write };
+allow op5911_vendor_hal self:udp_socket { create ioctl };
+allow op5911_vendor_hal { gpu_device dmabuf_system_heap_device tee_device }:chr_file ioctl;
+allow op5911_vendor_hal proc_ged:file ioctl;
+allow op5911_vendor_hal proc_gpu_memory:file r_file_perms;
+allow op5911_vendor_hal proc_bootconfig:file r_file_perms;
+allow op5911_vendor_hal { configfs sysfs_udc sysfs_leds block_device }:dir search;
+allow op5911_vendor_hal configfs:file read;
+allow op5911_vendor_hal sysfs_typec:dir r_dir_perms;
+allow op5911_vendor_hal { sysfs_batteryinfo sysfs_therm }:file r_file_perms;
+allow op5911_vendor_hal mnt_vendor_file:dir { add_name getattr search write };
+allow op5911_vendor_hal mnt_vendor_file:file create_file_perms;
+allow op5911_vendor_hal vendor_data_file:file { getattr lock open read };
