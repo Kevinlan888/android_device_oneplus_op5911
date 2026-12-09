@@ -452,3 +452,15 @@
 /dev/block/platform/soc/112b0000\.ufshci/by-name/userdata    u:object_r:userdata_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/boot_[ab]   u:object_r:boot_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/vendor_boot_[ab] u:object_r:boot_block_device:s0
+
+# Remaining AOSP-typed devices from stock vendor_file_contexts
+/dev/block/zram0                                             u:object_r:swap_block_device:s0
+/dev/block/by-name/dtbo_[ab]                                 u:object_r:dtbo_block_device:s0
+/dev/block/by-name/md_udc                                    u:object_r:metadata_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/dtbo_[ab]  u:object_r:dtbo_block_device:s0
+/dev/block/platform/soc/112b0000\.ufshci/by-name/md_udc     u:object_r:metadata_block_device:s0
+/dev/p73                                                     u:object_r:secure_element_device:s0
+/dev/tms_ese                                                 u:object_r:secure_element_device:s0
+/dev/ion(/.*)?                                               u:object_r:ion_device:s0
+/dev/rtc[0-9]+                                               u:object_r:rtc_device:s0
+/dev/hidraw[0-9]*                                            u:object_r:hidraw_device:s0
