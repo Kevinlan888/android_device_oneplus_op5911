@@ -54,3 +54,7 @@ allow hal_gatekeeper_default unlabeled:dir { getattr open read search };
 allow hal_gatekeeper_default unlabeled:file { getattr map open read };
 allow init unlabeled:dir { add_name create getattr open read remove_name rmdir search setattr write };
 allow init unlabeled:file { append create getattr ioctl lock map open read rename setattr unlink write };
+
+# Enforcing round 5 (verified via secilc hot-load): camera V4L2 video_device & eara_io fifo
+allow init { camera_device graphics_device nfc_device sensors_device video_device }:chr_file { getattr ioctl map open read write };
+allow init vendor_data_file:fifo_file { getattr open read write };
