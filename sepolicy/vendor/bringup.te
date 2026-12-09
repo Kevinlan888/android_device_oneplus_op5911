@@ -92,3 +92,12 @@ allow init socket_device:sock_file { create getattr open read setattr unlink wri
 allow hal_wifi_supplicant_default default_android_service:service_manager add;
 allow hal_wifi_supplicant_default self:capability dac_read_search;
 allow hal_wifi_default vendor_default_prop:property_service set;
+
+# Enforcing round 8: netutils_wrapper, rawip_socket, composer->init/sysfs_leds dir, hal_allocator, wifi setuid/setgid
+allow init netutils_wrapper_exec:file { execute execute_no_trans getattr map open read };
+allow init self:rawip_socket { create getopt setopt };
+allow hal_graphics_composer_default init:binder { call transfer };
+allow hal_graphics_composer_default sysfs_leds:dir { getattr open read search };
+allow init hal_allocator_default:binder { call transfer };
+allow init hal_allocator_default:fd use;
+allow hal_wifi_supplicant_default self:capability { setgid setuid };
