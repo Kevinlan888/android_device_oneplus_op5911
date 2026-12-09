@@ -71,7 +71,27 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/configs/default-permissions/default-permissions-op5911.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/default-permissions/default-permissions-op5911.xml
 
 # IMS (MediaTek, vendor/mediatek/ims)
-$(call inherit-product, vendor/mediatek/ims/ims.mk)
+# Inlined from vendor/mediatek/ims/ims.mk so we can keep persist.dbg.wfc_avail_ovr=0
+# without triggering duplicate-sysprop errors in post_process_props (Android 17 removed
+# PackageTagsList.includes(String), which ImsLocationHandler calls when WFC is enabled).
+PRODUCT_SOONG_NAMESPACES += \
+    vendor/mediatek/ims
+
+PRODUCT_PACKAGES += \
+    ImsService \
+    mtk-ims \
+    mtk-ims-telephony
+
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.dbg.volte_avail_ovr=1 \
+    persist.dbg.vt_avail_ovr=1 \
+    persist.dbg.wfc_avail_ovr=0 \
+    persist.vendor.vilte_support=0 \
+    persist.vendor.ims_support=1 \
+    persist.vendor.volte_support=1
+
+PRODUCT_COPY_FILES += \
+    vendor/mediatek/ims/configs/permissions/privapp-permissions-com.mediatek.ims.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-com.mediatek.ims.xml
 
 # Fingerprint: stock declares this in my_product, which AOSP does not read.
 # SystemServer only starts FingerprintService when the feature is present.

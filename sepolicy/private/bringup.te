@@ -42,3 +42,6 @@ allow system_server init:binder call;
 allow system_server vendor_file:file { getattr open read };
 allow mediaswcodec dmabuf_heap_device:chr_file ioctl;
 allow mediaswcodec init:binder call;
+
+# Enforcing round 10: system_suspend wakeup-source stats in sysfs
+allow system_suspend sysfs:file { getattr open read };
