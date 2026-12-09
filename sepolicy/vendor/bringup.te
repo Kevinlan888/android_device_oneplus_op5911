@@ -78,3 +78,17 @@ allow toolbox ram_device:blk_file { getattr ioctl open read write };
 allow toolbox self:capability dac_read_search;
 allow update_engine block_device:blk_file { getattr lock open read };
 allow vold_prepare_subdirs self:capability fsetid;
+
+# Enforcing round 7: cold-boot mount_all (protect_f/fsck/vold), hwservicemanager transfer, vendor_init insmod
+allow init hwservicemanager:binder { call transfer };
+allow init mnt_vendor_file:dir mounton;
+allow { fsck vold } block_device:blk_file { getattr ioctl open read write };
+allow vendor_init self:capability sys_module;
+allow vendor_init vendor_file:system module_load;
+allow init self:netlink_xfrm_socket { bind create getattr nlmsg_read read setopt write };
+allow init self:netlink_route_socket { bind create getattr nlmsg_read read setopt write };
+allow init self:netlink_kobject_uevent_socket { bind create getattr read setopt write };
+allow init socket_device:sock_file { create getattr open read setattr unlink write };
+allow hal_wifi_supplicant_default default_android_service:service_manager add;
+allow hal_wifi_supplicant_default self:capability dac_read_search;
+allow hal_wifi_default vendor_default_prop:property_service set;
