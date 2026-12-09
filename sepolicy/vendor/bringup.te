@@ -101,3 +101,12 @@ allow hal_graphics_composer_default sysfs_leds:dir { getattr open read search };
 allow init hal_allocator_default:binder { call transfer };
 allow init hal_allocator_default:fd use;
 allow hal_wifi_supplicant_default self:capability { setgid setuid };
+
+# Enforcing round 9: Wi-Fi /dev/wmtWifi, netutils_wrapper, system_server & vendor_init props
+allow hal_wifi_default device:chr_file { getattr ioctl open read write };
+allow netutils_wrapper op5911_vendor_hal:fifo_file { getattr ioctl open read write };
+allow netutils_wrapper op5911_vendor_hal:unix_stream_socket { getattr ioctl read write };
+allow netutils_wrapper device:chr_file { getattr ioctl open read write };
+allow system_server vendor_default_prop:file { getattr map open read };
+allow vendor_init { default_prop system_prop vts_status_prop }:file { getattr map open read };
+allow vendor_init { default_prop exported_system_prop }:property_service set;

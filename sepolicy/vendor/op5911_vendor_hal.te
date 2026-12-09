@@ -1,0 +1,20 @@
+# Catch-all domain for stock ColorOS/MTK vendor HAL daemons labeled vendor_file.
+# Under SELinux Enforcing, init/service.cpp:112 refuses to start any service
+# whose binary has no domain transition out of u:r:init:s0.
+type op5911_vendor_hal, domain, mlstrustedsubject;
+permissive op5911_vendor_hal;
+
+type_transition init vendor_file:process op5911_vendor_hal;
+allow init op5911_vendor_hal:process { noatsecure rlimitinh siginh transition };
+allow init vendor_file:file { execute getattr map open read };
+allow op5911_vendor_hal vendor_file:file { entrypoint execute getattr map open read };
+allow op5911_vendor_hal init:fd use;
+allow op5911_vendor_hal init:unix_stream_socket { read write };
+
+allow domain op5911_vendor_hal:binder { call transfer };
+allow op5911_vendor_hal domain:binder { call transfer };
+allow domain op5911_vendor_hal:fd use;
+allow op5911_vendor_hal domain:fd use;
+allow op5911_vendor_hal service_manager_type:service_manager { add find };
+allow op5911_vendor_hal hwservice_manager_type:hwservice_manager { add find };
+allow op5911_vendor_hal vndservice_manager_type:service_manager { add find };
