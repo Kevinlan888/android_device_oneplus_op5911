@@ -58,7 +58,7 @@
    - **`ext4` + `remount rw` 秒级验证**：调试阶段将 `system`/`system_ext`/`product`/`vendor`/`odm` 设为 `ext4`（`BOARD_EXT4_SHARE_DUP_BLOCKS := false` + 32MB 预留空间），可配合 `adb root && adb remount`（或 `mount -o remount,rw /vendor`）直接 `adb push` 替换单个 `.so` / `.xml` / `.rc` / `build.prop` 快速验证改动，省去十几分钟编镜像。
    - **迭代优先级建议**：
      1. **免改分区热测**（最快、不破坏差分 OTA 哈希）：`setprop` + `stop/start` 软重启 UI、`chcon /dev/*`、`/system/bin/secilc` + `dd bs=2M of=/sys/fs/selinux/load`；
-     2. **只读文件改动**：`remount rw` 直接替换测试（注意：动过只读分区的槽位不能再直接刷基于原镜像的差分 OTA，测完需刷回干净镜像或打全量包）；
+     2. **只读文件改动**：`remount rw` 直接替换测试（注意：动过只读分区的槽位不能再直接刷基于原镜像的差分 OTA，测完需刷回干净镜像或打全量包；**且刚刷完 Virtual A/B 差分 OTA 后、在 `snapshotctl dump` 变为 `Update state: none` 前严禁对动态分区执行 `remount,rw`**，否则会撑爆极小的 `*-cow` 导致 `Snapshot Overflow` 无法合并——若不慎触发，可进 `fastbootd` 切回完好基线槽执行 `fastboot snapshot-update cancel` 清理）；
      3. **大改动/最终验证**：`fastbootd` 单刷分区镜像 → 全部稳定后再打全量/差分 OTA。
 
 ---
@@ -160,6 +160,7 @@ Stage 2 自编译 vendor 相比原厂 vendor 缺少大量设备节点标签、SP
    - **标注 `/odm/bin` 切勿写 `/odm/bin(/.*)?`**：`/odm/bin/` 子目录下可能混放数据库或配置文件（如 `/odm/bin/crossbuild/.../*.db`），递归标成 `*_exec` 会导致其他 HAL 访问数据文件被拒；应精确写为 `/odm/bin/[^/]+` 与 `/odm/bin/hw/[^/]+`。
    - **校验平台物理块路径**：社区策略库（如 `sepolicy_vndr`）里的 `by-name` 物理路径正则可能与具体 SoC 不同（如 `mtk-ufs.0` vs `soc/112b0000.ufshci`），需核对 `/dev/block/platform/.../by-name/*` 补齐 `vbmeta*`/`dtbo`/固件分区标签，否则 `Enforcing` 下 `update_engine` 仍会报 `kInstallDeviceOpenError (7)`。
    - **改完 `.te` 先用 `checkpolicy` 0.5 秒干跑**：构建机加载一次 Ninja 图需要 10+ 分钟；改完策略后可直接用 `out/host/linux-x86/bin/checkpolicy -C -M -L -c 30` 对 `vendor_sepolicy.conf` 秒级验证语法与重复类型定义，避免等十几分钟才发现拼写错。
+   - **5 秒免编译替换 `odm.img` 中的 `precompiled_sepolicy`**：当需要固化策略进镜像但不想等完整/差分 OTA 打包时，可直接对 raw ext4 `odm.img` 用 `debugfs -w -f <脚本>` 执行 `rm` → `write` → `set_inode_field mode/uid/gid` → `ea_set security.selinux u:object_r:vendor_file:s0\0` 并跑 `e2fsck -fy` 即可直接 `fastboot flash odm_<slot>`（注意：`debugfs` 多条命令必须用 `-f` 脚本文件，连写多个 `-R` 只会执行最后一条）。
 
 ---
 
