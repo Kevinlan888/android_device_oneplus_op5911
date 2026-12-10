@@ -141,3 +141,8 @@ allow hal_audio_default boot_status_prop:file { getattr map open read };
 allow hal_audio_default default_android_service:service_manager find;
 allow hal_audio_default audio_device:chr_file { getattr ioctl map open read write };
 allow appdomain apusys_device:chr_file { getattr ioctl map open read write };
+allow appdomain mtk_hal_bgs_hwservice:hwservice_manager find;
+allow appdomain mtk_hal_camera:binder { call transfer };
+allow appdomain mtk_hal_camera:fd use;
+allow mtk_hal_camera appdomain:binder { call transfer };
+allow mtk_hal_camera appdomain:fd use;
