@@ -63,8 +63,9 @@
 
 ---
 
-## 4. 触控不跟手排查（SurfaceFlinger 120Hz 延迟）
+## 4. 触控不跟手与 120Hz 毛玻璃模糊首滑卡顿排查
 
+### 4.1 SurfaceFlinger 120Hz 管线延迟（滑动整体发涩）
 - **现象**：屏幕正常跑在 120Hz、CPU 空闲、无 AVC 风暴，但滑动明显拖泥带水。
 - **根因**：原厂 ColorOS `vendor.prop` 把 `debug.sf.{late,early,earlyGl}.{sf,app}.duration` 写死为 `27600000` + `20000000`（合计 **47.6ms**，120Hz 下近 6 帧延迟），并依赖 ColorOS 魔改 SurfaceFlinger 读取私有属性 `vendor.debug.sf.dynamic_duration.*.120` 动态降延迟。AOSP SurfaceFlinger 不认私有属性，直接死用 47.6ms。
 - **修复**：在 `device/oneplus/op5911/vendor.prop` 中改为 120Hz 低延迟值：
@@ -78,6 +79,13 @@
   ```
   总管线延迟从 `47.6ms` 降至 `18.1ms`，且可通过 `adb shell setprop` + `stop/start` 在线热验证后再提交。
   > 对比实测：改为 ColorOS 120Hz 标定值 `12.3ms + 11.6ms = 23.9ms` 时触控跟手度明显不如 `6.5ms / 10.5ms`，最终保留 `6.5ms / 10.5ms + 11.6ms`。
+
+### 4.2 实时窗口模糊「第一次滑卡、再滑一下丝滑」（GPU 冷爬频）
+- **现象**：无模糊界面很顺，首次滑入带实时毛玻璃模糊（`KawaseDualFilterV2`）的通知栏/抽屉/多任务时明显卡一下，紧接着再滑就丝滑；`dumpsys SurfaceFlinger` 显示掉帧几乎全在 GPU 侧（`GPU missed frame count` 暴涨）。
+- **根因**：无模糊时走纯 HWC 合成，GPU 会降到最低频或掉电（如 219 MHz）；首次滑入模糊瞬间切 GPU 合成，撞上 GPU 从最低 OPP 冷爬频延迟 + `SurfaceFlinger` 缺乏 ADPF 提频且 `ro.surface_flinger.uclamp.min` 偏低（150）。
+- **验证与修复**：
+  - 快速实锤法：通过平台 GPU 锁频节点（如 MTK `gpufreqv2/fix_target_opp_index`）临时锁定中高频（~600 MHz）做 10 秒首滑对照，若首滑立刻变顺即可确认是 GPU 爬频慢；
+  - 设备树治本：在 PowerHAL 触摸场景（如 `powerscntbl.xml` 的 `MTKPOWER_HINT_APP_TOUCH`）补短时中档 GPU 最低频保底 + GED 爬频参数，并将 `ro.surface_flinger.uclamp.min` 适当提高（如 `150 → 384`）。
 
 ---
 
@@ -147,6 +155,11 @@ Stage 2 自编译 vendor 相比原厂 vendor 缺少大量设备节点标签、SP
    - 临时验证 `/dev/*` 节点标签（`tmpfs`）可直接 `adb shell chcon` 热测。
    - **`audit2allow` 批量汇总**：在 `Permissive`（或 `secilc -D`）下跑完一轮开机与核心功能后，导出日志用 AOSP 自带 `audit2allow -p precompiled_sepolicy -i avc.log` 一键去重合并成 `.te` 规则，再人工剔除不合规或触碰 `neverallow` 的条目即可。
    - **优先复用现成策略基准**：从原厂 `/vendor/etc/selinux/vendor_file_contexts` 批量核对 `/dev/*`、`/dev/block/.../by-name/*` 与 `same_process_hal_file` 标签；平台通用规则（如 MTK 的 `device/mediatek/sepolicy_vndr`）尽量直接参考或引入社区维护的平台策略库，设备树只保留机型特有规则。
+4. **Treble 合规与通配符避坑（`treble_sepolicy_tests`）**：
+   - **不要把通用 `vendor_file` 当作自定义域的 `entrypoint`**：`/cache/overlay/vendor/upper` 等路径也带 `vendor_file` 标签，会直接导致 `treble_sepolicy_tests` 报错；自定义兜底域应定义专用 `*_exec`（`exec_type, vendor_file_type, file_type`）并用 `init_daemon_domain()`。
+   - **标注 `/odm/bin` 切勿写 `/odm/bin(/.*)?`**：`/odm/bin/` 子目录下可能混放数据库或配置文件（如 `/odm/bin/crossbuild/.../*.db`），递归标成 `*_exec` 会导致其他 HAL 访问数据文件被拒；应精确写为 `/odm/bin/[^/]+` 与 `/odm/bin/hw/[^/]+`。
+   - **校验平台物理块路径**：社区策略库（如 `sepolicy_vndr`）里的 `by-name` 物理路径正则可能与具体 SoC 不同（如 `mtk-ufs.0` vs `soc/112b0000.ufshci`），需核对 `/dev/block/platform/.../by-name/*` 补齐 `vbmeta*`/`dtbo`/固件分区标签，否则 `Enforcing` 下 `update_engine` 仍会报 `kInstallDeviceOpenError (7)`。
+   - **改完 `.te` 先用 `checkpolicy` 0.5 秒干跑**：构建机加载一次 Ninja 图需要 10+ 分钟；改完策略后可直接用 `out/host/linux-x86/bin/checkpolicy -C -M -L -c 30` 对 `vendor_sepolicy.conf` 秒级验证语法与重复类型定义，避免等十几分钟才发现拼写错。
 
 ---
 
@@ -169,5 +182,5 @@ Stage 2 自编译 vendor 相比原厂 vendor 缺少大量设备节点标签、SP
    - **强制检查流程**：多轮重启调试后、或任何准备重启进 recovery/sideload 之前，务必先 **`adb reboot bootloader`** 检查 `fastboot getvar slot-successful:<a|b>` 与 `slot-retry-count:<a|b>`；若 `successful: no` 或 `retry-count <= 2`，立刻先执行 **`fastboot set_active <a|b>`** 重置重试计数，再进入下一步操作。
    - **启动成功后也要确保 `markBootSuccessful` 真正执行成功**：
      - 即使系统已经完整开机进桌面（`sys.boot_completed=1`），也不代表当前槽已经被标成 `slot-successful: yes`！如果 `update_verifier` 或 `hal_bootctl_default`（如联发科 UFS 平台缺少 `block_device` `ioctl`、`self:capability sys_rawio`、`sysfs` 读或 `ufs_bsg` 权限）在 Enforcing 下静默失败，桌面照样能正常使用，但 `slot-retry-count` 会在后续每次重启时悄悄扣减直到归零变砖。
-     - 首次刷完 Enforcing 包正常进桌面后，务必同时核对：① `logcat` / `dmesg` 中 `update_verifier` 与 `hal_bootctl_default` 无拒绝、已成功调用 `markBootSuccessful`；② 进 bootloader 实测 `fastboot getvar slot-successful:<当前槽>` 确认为 **`yes`**。
+     - 首次刷完 Enforcing 包正常进桌面后，务必同时核对：① 开机状态下直接用 `/system/bin/bootctl` 查双槽状态（`bootctl get-current-slot`、`bootctl get-active-boot-slot`、`bootctl is-slot-bootable <0|1>`、`bootctl is-slot-marked-successful <0|1>` 确认为 **`1`**）；② `logcat` / `dmesg` 中 `update_verifier` 与 `hal_bootctl_default` 无拒绝（必要时进 bootloader 复核 `fastboot getvar slot-successful:<当前槽>` 为 **`yes`**）。
    - **绝对禁令（Rule 1）**：永远用 `adb reboot recovery` 或组合键进入 Recovery，切勿在 bootloader 下执行 `fastboot reboot recovery`。
