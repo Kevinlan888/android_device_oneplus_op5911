@@ -347,7 +347,8 @@
 /dev/block/platform/soc/112b0000\.ufshci/by-name/para        u:object_r:para_block_device:s0
 
 # OPLUS / ODM proprietary HAL binaries (not covered by device/mediatek/sepolicy_vndr)
-/odm/bin(/.*)?                                               u:object_r:op5911_vendor_hal_exec:s0
+/odm/bin/[^/]+                                               u:object_r:op5911_vendor_hal_exec:s0
+/odm/bin/hw/[^/]+                                            u:object_r:op5911_vendor_hal_exec:s0
 /vendor/bin/hw/vendor\.oplus\.hardware\.biometrics\.fingerprint@2\.1-service u:object_r:op5911_vendor_hal_exec:s0
 /vendor/bin/hw/vendor\.trustonic\.soter@1\.0-service      u:object_r:op5911_vendor_hal_exec:s0
 /vendor/bin/aeev_v2                                          u:object_r:op5911_vendor_hal_exec:s0

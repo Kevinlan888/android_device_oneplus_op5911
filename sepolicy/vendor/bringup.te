@@ -123,3 +123,12 @@ allow audioserver vendor_default_prop:file { getattr map open read };
 
 # IMS dual-SIM primary slot property (persist.vendor.radio.simswitch)
 allow radio vendor_default_prop:file { getattr map open read };
+
+# Enforcing sepolicy_vndr round 1: OPLUS virtual audio hwservice (fixes boot loop), camera & rild OPLUS hooks
+allow hal_audio_default default_android_hwservice:hwservice_manager add;
+allow hal_audio_default { default_prop system_prop }:file { getattr map open read };
+allow mtk_hal_camera persist_data_file:dir { getattr open read search };
+allow mtk_hal_camera persist_data_file:file { getattr open read };
+allow mtk_hal_camera vendor_default_prop:property_service set;
+allow rild default_android_service:service_manager find;
+allow rild { boot_status_prop default_prop system_mtk_pco_prop }:file { getattr map open read };
