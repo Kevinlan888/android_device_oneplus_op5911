@@ -140,3 +140,4 @@ allow mtk_hal_power default_android_service:service_manager find;
 allow hal_audio_default boot_status_prop:file { getattr map open read };
 allow hal_audio_default default_android_service:service_manager find;
 allow hal_audio_default audio_device:chr_file { getattr ioctl map open read write };
+allow appdomain apusys_device:chr_file { getattr ioctl map open read write };
