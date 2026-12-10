@@ -125,10 +125,14 @@ allow audioserver vendor_default_prop:file { getattr map open read };
 allow radio vendor_default_prop:file { getattr map open read };
 
 # Enforcing sepolicy_vndr round 1: OPLUS virtual audio hwservice (fixes boot loop), camera & rild OPLUS hooks
-allow hal_audio_default default_android_hwservice:hwservice_manager add;
+allow hal_audio_default default_android_hwservice:hwservice_manager { add find };
+allow hal_audio_default default_prop:property_service set;
 allow hal_audio_default { default_prop system_prop }:file { getattr map open read };
-allow mtk_hal_camera persist_data_file:dir { getattr open read search };
-allow mtk_hal_camera persist_data_file:file { getattr open read };
+allow mtk_hal_camera persist_data_file:dir { add_name getattr open read remove_name search write };
+allow mtk_hal_camera persist_data_file:file { append create getattr lock map open read rename setattr unlink write };
+allow mtk_hal_camera unlabeled:file { getattr ioctl lock map open read write };
+allow mtk_hal_camera default_android_service:service_manager { add find };
 allow mtk_hal_camera vendor_default_prop:property_service set;
 allow rild default_android_service:service_manager find;
 allow rild { boot_status_prop default_prop }:file { getattr map open read };
+allow init vendor_configs_file:file mounton;
