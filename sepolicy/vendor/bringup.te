@@ -136,3 +136,4 @@ allow mtk_hal_camera vendor_default_prop:property_service set;
 allow rild default_android_service:service_manager find;
 allow rild { boot_status_prop default_prop }:file { getattr map open read };
 allow init vendor_configs_file:file mounton;
+allow mtk_hal_power default_android_service:service_manager find;
