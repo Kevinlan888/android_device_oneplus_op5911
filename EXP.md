@@ -103,11 +103,11 @@
 
 ---
 
-## 6. IMS 与通话录音
+## 6. 通信、音频、蓝牙与 NFC
 
-1. **IMS 崩溃（`NoClassDefFoundError: Telemetry/TelephonyMetrics`）**
-   - Android 17 移除了 `com.android.internal.telephony.metrics.TelephonyMetrics`，导致旧版 TrebleDroid `ims-mtk-u`（`MtkIms.apk`）开机即崩溃。
-   - 直接切换为 `vendor/mediatek/ims`（BP4A 预编译版 `ImsService`），全量 DEX 类扫描对照 Android 17 bootclasspath 确认缺失类为 **0**，无需额外 stub，通话正常。
+1. **IMS 崩溃与紧急呼叫兼容（Android 17 框架 API 变更）**
+   - `NoClassDefFoundError: Telemetry/TelephonyMetrics`：Android 17 移除了 `com.android.internal.telephony.metrics.TelephonyMetrics`，导致旧版 TrebleDroid `ims-mtk-u`（`MtkIms.apk`）开机即崩溃；切换为 `vendor/mediatek/ims`（BP4A 预编译版 `ImsService`）后缺失类为 0。
+   - **无卡拨打 112/紧急电话时 `com.mediatek.ims` 闪退**：预置 `ImsLocationHandler` 会调用 `android.os.PackageTagsList.includes(String)`，而 Android 17 已将其重命名为 `containsPackage(String)`。在 `frameworks/base/core/java/android/os/PackageTagsList.java` 中补回 `@hide includes(String)` 桥接方法（转发至 `containsPackage(String)`）并导出为 `patches/frameworks_base/` 即可无副作用修复。
 2. **通话录音说明**
    - 通话录音走 Audio Policy / Audio HAL，与 IMS 无关；当前 `vendor-patch/files/etc/audio_policy_configuration.xml` 移除了 `"Voice Call In"`（`AUDIO_DEVICE_IN_TELEPHONY_RX`），后续如需要通话录音需单独调整 `voice_rx` / `TELEPHONY_RX` 音频路由。
 3. **蓝牙能配对但连不上音频/耳机（`bluetooth.profile.*` 属性缺失）**
@@ -120,6 +120,9 @@
    - **修复与 VNDK 31 ABI 避坑**：
      - 用 AOSP `packages/modules/Bluetooth/system/audio_bluetooth_hw/` 的纯 HIDL 2.1 源码编译替换 `audio.bluetooth.default.so`（只链接标准 `libbluetooth_audio_session.so`）；
      - **关键坑点**：在 VNDK 31（Android 12/13）vendor 上用新版 Android 源码编译 `.so` 时，**切勿用 `stl: "libc++_static"`**（与 VNDK 31 动态 `libbase.so` 混用 `std::ostream` 会因虚表偏移不同触发 `SIGSEGV` 导致 `audioserver` 反复重启卡死）；应保持动态链接 `libc++.so`，并在库内补齐 VNDK 31 `libc++.so` 缺失的 2 个符号（`std::__1::__libcpp_verbose_abort`、`std::__1::__hash_memory`），实测 0 缺失符号、零崩溃、零额外依赖。
+5. **NFC 贴卡无反应排查（区分硬件故障与无接收 App）**
+   - 贴卡后屏幕没弹窗不一定是 NFC 故障：先看 `dumpsys nfc`（`mState=on`、`pollTech` 非 0），再抓 `logcat` 里的 `libnfc_nci` / `NfcService`。
+   - 若日志已出现 `reSelect: select completed; sConnectOk=1`、`NFA_NDEF_DETECT_EVT: status = 0x3` 与 `NfcService: dispatchTagEndpoint: Tag dispatch failed`，说明 **NFC 射频芯片和选卡完全正常**，只是卡片为非 NDEF 格式（如门禁卡/IC卡）且系统未安装监听 `ACTION_TAG_DISCOVERED` 的第三方 App（如 NFC Tools、微信、支付宝）。
 
 ---
 
@@ -148,6 +151,8 @@ Stage 2 自编译 vendor 相比原厂 vendor 缺少大量设备节点标签、SP
 | 默认 `Enforcing` 冷启动卡开机 logo（第 2 层：早期挂载与服务注册） | `init` 缺 `servicemanager`/`hwservicemanager` `binder transfer`、`mnt_vendor_file:dir mounton`、模块加载权限；`fsck`/`vold` 缺 `block_device`；`vendor_init`/`system_server` 缺属性读写；`hal_wifi_default` 缺 `/dev/wmtWifi`（`device:chr_file`）；`netutils_wrapper` 缺 `op5911_vendor_hal` 管道/socket | 全部补入 `sepolicy/vendor/bringup.te`，去掉临时 `perm_boot` 后实现 17 秒纯冷启动直进 `Enforcing` 桌面 |
 | 设置 → 指纹修改时输入 PIN 验证失败 | `TlcTeeGatekeeper::saveFile` 需向 `/mnt/vendor/persist/mcRegistry/failure_records.dat`（原厂 xattr `persist_data_file`，新策略中映射为 `unlabeled`）写入，而此前只给了 `hal_gatekeeper_default` 对 `unlabeled` 的只读权限（且未打印显式 AVC） | `sepolicy/vendor/bringup.te` 给 `hal_gatekeeper_default` 补齐 `unlabeled:dir` 与 `unlabeled:file` 的读写创建权限 |
 | `system_suspend` 读取 `sysfs:file`（`name`/`active_count` 等）被拒 | `system_suspend` 是平台 **private** type（定义在 `system/sepolicy/private/system_suspend.te`，不在 `plat_pub_versioned.cil`），写进 `sepolicy/vendor/` 会导致编译报未知类型 | 必须放到 `sepolicy/private/bringup.te` 中添加 `allow system_suspend sysfs:file { getattr open read };` |
+| 录像失败 `MediaRecorder: stop failed: -1007`（音频 `framesRead=0`） | `hal_audio_default` 对 `/dev/snd/pcm*`（`audio_device:chr_file`）缺 `map` 权限，且缺 `boot_status_prop:file` 读与 `default_android_service` find | `sepolicy/vendor/bringup.te` 为 `hal_audio_default` 补齐 `audio_device:chr_file map`、`boot_status_prop:file` 只读与 `default_android_service` find |
+| 夜景模式闪退（NPU + ISP 算法） | Android 17 下预置相机跑在独立域 `platform_app_36`，访问 `/dev/apusys`（`apusys_device`）与 `mtk_hal_bgs_hwservice`（`IISPModule`）及 `mtk_hal_camera` 双向 binder 被拒 | `sepolicy/vendor/bringup.te` 对 `appdomain` 放行 `apusys_device`、`mtk_hal_bgs_hwservice` find 与 `mtk_hal_camera` 双向 binder/fd |
 
 ### 高效 SELinux 调试法（1 秒热编热加载，免编译免重启）
 1. **手机端直接用 `/system/bin/secilc` + `/sys/fs/selinux/load` 热加载策略**：
