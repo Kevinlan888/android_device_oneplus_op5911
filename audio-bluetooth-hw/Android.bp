@@ -1,0 +1,40 @@
+// Isolated namespace so building other devices in the same tree is never affected.
+soong_namespace {}
+
+// Pure-HIDL 2.1 AOSP audio.bluetooth.default for OP5911 (VNDK v31 vendor).
+// Replaces prebuilt MTK audio.bluetooth.default.so which links
+// libbluetooth_audio_session_mediatek.so instead of standard
+// libbluetooth_audio_session.so used by AOSP com.android.bluetooth.
+// Uses dynamic libc++ (matching VNDK v31 libbase.so std::ostream ABI) plus
+// libcpp_compat.cpp for the two newer libc++ symbols missing in VNDK v31.
+cc_library_shared {
+    name: "audio.bluetooth.default.op5911",
+    relative_install_path: "hw",
+    proprietary: true,
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Wno-sign-compare",
+        "-Wno-unused-parameter",
+    ],
+    srcs: [
+        "audio_bluetooth_hw.cc",
+        "device_port_proxy_hidl.cc",
+        "libcpp_compat.cpp",
+        "stream_apis.cc",
+        "utils.cc",
+    ],
+    header_libs: ["libhardware_headers"],
+    shared_libs: [
+        "libaudioutils",
+        "libbase",
+        "libcutils",
+        "libfmq",
+        "liblog",
+        "libutils",
+        "android.hardware.bluetooth.audio@2.0",
+        "android.hardware.bluetooth.audio@2.1",
+        "libbluetooth_audio_session",
+        "libhidlbase",
+    ],
+}

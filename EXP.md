@@ -113,6 +113,13 @@
 3. **蓝牙能配对但连不上音频/耳机（`bluetooth.profile.*` 属性缺失）**
    - Android 13+ 起 AOSP 蓝牙 Profile 开关从 XML overlay 迁移到了 `bluetooth.profile.*.enabled` 系统属性。若设备树未配置这组属性，`dumpsys bluetooth_manager` 里只会启动 `GattService` / `HearingAidService`，`A2dpService`、`HeadsetService`、`Avrcp`、`Hid` 等全部缺失（表现为能配对、但设置里看不到音频/通话开关且连接立刻断开）。
    - **快速验证与修复**：开机状态下可直接 `adb shell setprop bluetooth.profile.a2dp.source.enabled true` 等属性 + `cmd bluetooth_manager disable && cmd bluetooth_manager enable` 热验证；确认后将完整的 `bluetooth.profile.{a2dp.source,asha.central,avrcp.target,gatt,hfp.ag,hid.device,hid.host,map.server,opp,pan.nap,pan.panu,pbap.server,sap.server}.enabled=true` 写入设备树 `system.prop`。
+4. **蓝牙耳机已连接但无声 / 回退扬声器（MTK A2DP Offload 与 `audio.bluetooth.default.so` session 隔离）**
+   - **现象与双层根因**：
+     1. **Offload 路由不匹配**：原厂 `/vendor/etc/audio_policy_configuration.xml` 把 `BT A2DP Out`（SBC/AAC）挂在 `primary` MTK DSP 上走硬件 Offload（日志狂刷 `AudioDspStreamManager: btOutWriteAction mA2dpStatus[0] resume`），而 AOSP 蓝牙栈只调标准 `android.hardware.bluetooth.audio@2.1`、不调 MTK 私有 `@2.2`。仅设 `persist.bluetooth.a2dp_offload.disabled=true` 还不够，必须同步把 `audio_policy_configuration.xml` 里的 `BT A2DP` 从 `primary` 移除并改 `<xi:include href="bluetooth_audio_policy_configuration.xml"/>`。
+     2. **Session 单例隔离**：切到软件通路后，若日志报 `BTAudioHalDeviceProxy: session_type=A2DP_SOFTWARE_ENCODING_DATAPATH is not ready`（尽管 `BTAudioProviderSession` 已 `OnSessionStarted`），说明原厂预编译的 `/vendor/lib64/hw/audio.bluetooth.default.so` 链接了 `libbluetooth_audio_session_mediatek.so`，而 AOSP 蓝牙栈把 session 注册在标准 `libbluetooth_audio_session.so`，两边单例隔离。
+   - **修复与 VNDK 31 ABI 避坑**：
+     - 用 AOSP `packages/modules/Bluetooth/system/audio_bluetooth_hw/` 的纯 HIDL 2.1 源码编译替换 `audio.bluetooth.default.so`（只链接标准 `libbluetooth_audio_session.so`）；
+     - **关键坑点**：在 VNDK 31（Android 12/13）vendor 上用新版 Android 源码编译 `.so` 时，**切勿用 `stl: "libc++_static"`**（与 VNDK 31 动态 `libbase.so` 混用 `std::ostream` 会因虚表偏移不同触发 `SIGSEGV` 导致 `audioserver` 反复重启卡死）；应保持动态链接 `libc++.so`，并在库内补齐 VNDK 31 `libc++.so` 缺失的 2 个符号（`std::__1::__libcpp_verbose_abort`、`std::__1::__hash_memory`），实测 0 缺失符号、零崩溃、零额外依赖。
 
 ---
 

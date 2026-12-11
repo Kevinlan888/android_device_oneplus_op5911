@@ -23,3 +23,6 @@ bluetooth.profile.pan.nap.enabled=true
 bluetooth.profile.pan.panu.enabled=true
 bluetooth.profile.pbap.server.enabled=true
 bluetooth.profile.sap.server.enabled=true
+
+# Use AOSP software A2DP encoding (MTK DSP offload uses vendor.mediatek.hardware.bluetooth.audio@2.2)
+persist.bluetooth.a2dp_offload.disabled=true
