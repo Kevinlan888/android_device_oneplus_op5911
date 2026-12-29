@@ -4,7 +4,14 @@
 type op5911_vendor_hal, domain, mlstrustedsubject;
 type op5911_vendor_hal_exec, exec_type, vendor_file_type, file_type;
 init_daemon_domain(op5911_vendor_hal)
-permissive op5911_vendor_hal;
+# Enforcing: permissions previously only allowed because this domain was
+# permissive.  The OPLUS charger/fingerprint/power HALs poll oplus_chg sysfs
+# nodes and /proc stats; the touch TP writes dvfsrc set_freq for touch boost.
+allow op5911_vendor_hal sysfs:dir search;
+allow op5911_vendor_hal sysfs:file r_file_perms;
+allow op5911_vendor_hal proc:file r_file_perms;
+allow op5911_vendor_hal sysfs_dvfsrc_devfreq:dir r_dir_perms;
+allow op5911_vendor_hal sysfs_dvfsrc_devfreq:file rw_file_perms;
 
 allow domain op5911_vendor_hal:binder { call transfer };
 allow op5911_vendor_hal domain:binder { call transfer };
@@ -41,3 +48,30 @@ allow op5911_vendor_hal nfc_data_vendor_file:dir r_dir_perms;
 allow op5911_vendor_hal nfc_data_vendor_file:file rw_file_perms;
 allow op5911_vendor_hal { sysfs_batteryinfo sysfs_mtk_core_ctl }:dir search;
 allow op5911_vendor_hal sysfs_mtk_core_ctl:file r_file_perms;
+# ODM HALs poll hwservicemanager.ready while waiting for hwservicemanager
+allow op5911_vendor_hal hwservicemanager_prop:file { getattr open read map };
+# subsys_daemon polls /sys/kernel/ccci
+allow op5911_vendor_hal sysfs_ccci:dir search;
+allow op5911_vendor_hal sysfs_ccci:file r_file_perms;
+# touchDaemon reads/writes persist.sys.tpic.num (system_prop) via property service
+allow op5911_vendor_hal property_socket:sock_file write;
+allow op5911_vendor_hal init:unix_stream_socket connectto;
+allow op5911_vendor_hal system_prop:file { getattr map open read };
+allow op5911_vendor_hal system_prop:property_service set;
+# subsys_daemon talks to modem over /dev/ttyCMIPC8 (labelled in file_contexts)
+allow op5911_vendor_hal gsm0710muxd_device:chr_file rw_file_perms;
+# OPLUS charger HAL uses a generic netlink socket
+allow op5911_vendor_hal self:netlink_generic_socket create_socket_perms_no_ioctl;
+# touchDaemon stops itself on error and sets vendor.oplus.touchDaemon.enable
+allow op5911_vendor_hal ctl_stop_prop:property_service set;
+allow op5911_vendor_hal vendor_default_prop:property_service set;
+allow op5911_vendor_hal vendor_default_prop:file { getattr map open read };
+# NXP NFC HAL reads nfc.* properties (nfc.vendor.oplus.recovery, nfc.on.sellmode)
+allow op5911_vendor_hal nfc_prop:file { getattr open read map };
+# NXP NFC HAL: vendor_persist_nfc_prop (persist.vendor.nfc.*) and /sys/devices/soc0 probe
+allow op5911_vendor_hal vendor_persist_nfc_prop:file { getattr open read map };
+allow op5911_vendor_hal sysfs_soc:dir search;
+allow op5911_vendor_hal sysfs_soc:file r_file_perms;
+# Touch TP writes CPU scaling_min_freq and GED GPU boost nodes on touch
+allow op5911_vendor_hal sysfs_devices_system_cpu:file rw_file_perms;
+rw_dir_file(op5911_vendor_hal, sysfs_ged)

@@ -1,0 +1,43 @@
+From a7f9147859bb55e94b6880656b6e202d8d68e8f7 Mon Sep 17 00:00:00 2001
+From: kevin <kevin@kevinlan.com>
+Date: Tue, 29 Dec 2026 13:53:48 +0800
+Subject: [PATCH] bionic: spawn: fall back when close_range lacks
+ CLOSE_RANGE_CLOEXEC
+
+POSIX_SPAWN_CLOEXEC_DEFAULT uses close_range(3, ~0U, CLOSE_RANGE_CLOEXEC), which was added in Linux 5.11. On older kernels such as the OP5911 5.10 vendor kernel it returns EINVAL and the posix_spawn child exits 127 before execve.
+
+This makes netd fail to start dnsmasq: tetherDnsSet() hits a broken pipe and returns EREMOTEIO, so Tethering aborts and the Wi-Fi hotspot immediately turns off. Fall back to setting FD_CLOEXEC on each fd when close_range returns EINVAL or ENOSYS.
+---
+ libc/bionic/spawn.cpp | 16 +++++++++++++++-
+ 1 file changed, 15 insertions(+), 1 deletion(-)
+
+diff --git a/libc/bionic/spawn.cpp b/libc/bionic/spawn.cpp
+index f1b8eb0..9b9e677 100644
+--- a/libc/bionic/spawn.cpp
++++ b/libc/bionic/spawn.cpp
+@@ -154,7 +154,21 @@ static void ApplyAttrs(short flags, const posix_spawnattr_t* attr) {
+ 
+   if ((flags & POSIX_SPAWN_CLOEXEC_DEFAULT) != 0) {
+     // mark all open fds except stdin/out/err as close-on-exec
+-    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC)) _exit(127);
++    if (close_range(3, ~0U, CLOSE_RANGE_CLOEXEC) != 0) {
++      // CLOSE_RANGE_CLOEXEC was added in Linux 5.11. On older kernels
++      // (e.g. 5.10 vendor kernels) fall back to setting FD_CLOEXEC per fd.
++      if (errno != EINVAL && errno != ENOSYS) _exit(127);
++      struct rlimit rl;
++      int max_fd = 1024;
++      if (getrlimit(RLIMIT_NOFILE, &rl) == 0 && rl.rlim_cur != RLIM_INFINITY) {
++        max_fd = (rl.rlim_cur > static_cast<rlim_t>(0x7fffffff))
++                     ? 0x7fffffff
++                     : static_cast<int>(rl.rlim_cur);
++      }
++      for (int fd = 3; fd < max_fd; ++fd) {
++        fcntl(fd, F_SETFD, FD_CLOEXEC);
++      }
++    }
+   }
+ }
+ 
+-- 
+2.47.3
+

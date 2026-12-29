@@ -380,3 +380,5 @@
 /dev/block/platform/soc/112b0000\.ufshci/by-name/pi_img(_[ab])?     u:object_r:pi_img_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/md1img(_[ab])?     u:object_r:md_block_device:s0
 /dev/block/platform/soc/112b0000\.ufshci/by-name/mcf_ota(_[ab])?    u:object_r:mcf_ota_block_device:s0
+
+/dev/ttyCMIPC8 u:object_r:gsm0710muxd_device:s0
