@@ -11,3 +11,23 @@ ro.oplus.bl.                       u:object_r:vendor_mtk_pq_ro_prop:s0
 # camera2_extensions_prop. Do not redefine it here: host_init_verifier
 # rejects the duplicate prefix. cameraserver already has get_prop on
 # camera2_extensions_prop in the Lineage common policy.
+
+# OP5911: Oplus/MTK vendor blobs probe these properties. On ColorOS they are
+# labelled by the oplus vendor policy; here they fall back to default_prop and
+# are denied, logging "Access denied finding property".
+oplus.softap.                     u:object_r:vendor_mtk_wifi_hotspot_prop:s0
+ro.oplus.display.mode_switch      u:object_r:vendor_mtk_display_ro_prop:s0
+ro.oplus.operator                 u:object_r:vendor_mtk_radio_prop:s0
+ro.oplus.mtk_gps_L1L5             u:object_r:vendor_mtk_mnld_prop:s0
+ro.oplus.mtk_gps_mpe              u:object_r:vendor_mtk_mnld_prop:s0
+
+# OP5911: persist.vendor.pco5.radio.ctrl is read by rild and written by radio.
+# MTK labelled it as system_ext-private system_mtk_pco_prop, which vendor domains
+# cannot read; label it as vendor_mtk_pco_prop (vendor_public_prop).
+persist.vendor.pco5.radio.ctrl    u:object_r:vendor_mtk_pco_prop:s0
+
+# OP5911: Oplus camera HAL probes these properties at startup.
+ro.oplus.market.name                 u:object_r:vendor_mtk_camera_prop:s0
+ro.oplus.camera.video.beauty.switch  u:object_r:vendor_mtk_camera_prop:s0
+ro.oplus.camera.video_beauty.prefix  u:object_r:vendor_mtk_camera_prop:s0
+sys.oplus.high.performance           u:object_r:vendor_mtk_camera_prop:s0

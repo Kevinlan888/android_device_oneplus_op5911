@@ -4,7 +4,6 @@ ro.product.bootreg.disable.command=true
 persist.oplus.bt.em.adb.tool=true
 ro.netflix.bsp_rev=MTK6895-35027-1
 ro.com.android.dataroaming=false
-persist.vendor.radio.telecom.vibrate=0
 ro.soc.model=MT6895Z_A/TCZA
 ro.soc.manufacturer=Mediatek
 ro.oplus.system.camera.name=com.oplus.camera

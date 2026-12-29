@@ -1,2 +1,5 @@
 # vendor_mtk_pq_ro_prop is now defined by device/mediatek/sepolicy_vndr.
-# File kept to avoid Soong *.te glob invalidation.
+# OP5911: dedicated vendor_public_prop for persist.vendor.pco5.radio.ctrl so
+# both rild (vendor) and radio (coredomain) can access it without violating
+# Treble sysprop neverallow rules.
+vendor_public_prop(vendor_mtk_pco_prop)

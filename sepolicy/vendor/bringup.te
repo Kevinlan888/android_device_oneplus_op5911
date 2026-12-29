@@ -130,7 +130,6 @@ allow hal_audio_default default_prop:property_service set;
 allow hal_audio_default { default_prop system_prop }:file { getattr map open read };
 allow mtk_hal_camera persist_data_file:dir { add_name getattr open read remove_name search write };
 allow mtk_hal_camera persist_data_file:file { append create getattr lock map open read rename setattr unlink write };
-allow mtk_hal_camera unlabeled:file { getattr ioctl lock map open read write };
 allow mtk_hal_camera default_android_service:service_manager { add find };
 allow mtk_hal_camera vendor_default_prop:property_service set;
 allow rild default_android_service:service_manager find;
@@ -146,3 +145,16 @@ allow appdomain mtk_hal_camera:binder { call transfer };
 allow appdomain mtk_hal_camera:fd use;
 allow mtk_hal_camera appdomain:binder { call transfer };
 allow mtk_hal_camera appdomain:fd use;
+
+# OP5911: vendor blobs read Oplus/MTK properties labelled in property_contexts
+# (otherwise they fall back to default_prop and are denied in Enforcing).
+get_prop(hal_wifi_hostapd_default, vendor_mtk_wifi_hotspot_prop)
+get_prop(ccci_rpcd, vendor_mtk_radio_prop)
+
+# OP5911: persist.vendor.pco5.radio.ctrl moved from system_mtk_pco_prop to
+# vendor_mtk_pco_prop (vendor_public_prop); allow rild read and radio write.
+get_prop(rild, vendor_mtk_pco_prop)
+set_prop(radio, vendor_mtk_pco_prop)
+
+# OP5911: vendor.prop sets vendor.performance.frs.* read by thermal_core.
+set_prop(vendor_init, vendor_mtk_frs_prop)
