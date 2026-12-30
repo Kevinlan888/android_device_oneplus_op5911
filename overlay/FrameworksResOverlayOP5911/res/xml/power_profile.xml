@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The LineageOS Project
+  SPDX-License-Identifier: Apache-2.0
+
+  Power profile for OnePlus Ace Racing Edition (OP5911 / PGZ110, MT6895).
+  Derived from stock /odm/etc/power_profile/power_profile.xml and updated to
+  Android 17 PowerProfile keys (display0, modem, and real MT6895 cpufreq steps).
+-->
+<device name="Android">
+  <item name="none">0</item>
+
+  <!-- Display -->
+  <item name="ambient.on.display0">35</item>
+  <item name="screen.on.display0">100</item>
+  <item name="screen.full.display0">300</item>
+
+  <!-- Connectivity & peripherals -->
+  <item name="bluetooth.active">80</item>
+  <item name="bluetooth.on">1.5</item>
+  <item name="bluetooth.controller.idle">1.7</item>
+  <item name="bluetooth.controller.rx">76</item>
+  <item name="bluetooth.controller.tx">176</item>
+  <item name="bluetooth.controller.voltage">3300</item>
+
+  <item name="wifi.on">2.8</item>
+  <item name="wifi.active">190</item>
+  <item name="wifi.scan">130</item>
+  <item name="wifi.controller.idle">1.35</item>
+  <item name="wifi.controller.rx">180</item>
+  <item name="wifi.controller.tx">205</item>
+  <item name="wifi.controller.voltage">3300</item>
+  <array name="wifi.batchedscan">
+      <value>.0002</value>
+      <value>.002</value>
+      <value>.02</value>
+      <value>.2</value>
+      <value>2</value>
+  </array>
+
+  <item name="audio">16.59</item>
+  <item name="video">74.85</item>
+  <item name="dsp.audio">16.59</item>
+  <item name="dsp.video">74.85</item>
+  <item name="camera.flashlight">150</item>
+  <item name="camera.avg">550</item>
+  <item name="gps.on">45</item>
+
+  <!-- Cellular radio / modem -->
+  <item name="radio.active">125</item>
+  <item name="radio.scanning">5.4</item>
+  <array name="radio.on">
+      <value>2</value>
+      <value>1</value>
+  </array>
+  <modem>
+    <sleep>1</sleep>
+    <idle>2</idle>
+    <active rat="DEFAULT">
+      <receive>68</receive>
+      <transmit level="0">105</transmit>
+      <transmit level="1">106</transmit>
+      <transmit level="2">113</transmit>
+      <transmit level="3">147</transmit>
+      <transmit level="4">218</transmit>
+    </active>
+  </modem>
+  <item name="modem.controller.voltage">800</item>
+
+  <!-- CPU (MT6895: policy0=4x A55, policy4=3x A78, policy7=1x A78) -->
+  <item name="cpu.suspend">6.5</item>
+  <item name="cpu.idle">8</item>
+  <item name="cpu.active">20</item>
+  <array name="cpu.clusters.cores">
+      <value>4</value>
+      <value>3</value>
+      <value>1</value>
+  </array>
+  <item name="cpu.cluster_power.cluster0">10</item>
+  <item name="cpu.cluster_power.cluster1">20</item>
+  <item name="cpu.cluster_power.cluster2">20</item>
+
+  <array name="cpu.core_speeds.cluster0">
+      <value>500000</value>
+      <value>550000</value>
+      <value>600000</value>
+      <value>650000</value>
+      <value>700000</value>
+      <value>750000</value>
+      <value>800000</value>
+      <value>850000</value>
+      <value>900000</value>
+      <value>950000</value>
+      <value>1000000</value>
+      <value>1050000</value>
+      <value>1100000</value>
+      <value>1150000</value>
+      <value>1200000</value>
+      <value>1250000</value>
+      <value>1300000</value>
+      <value>1400000</value>
+      <value>1500000</value>
+      <value>1600000</value>
+      <value>1700000</value>
+      <value>1800000</value>
+      <value>1900000</value>
+      <value>2000000</value>
+  </array>
+
+  <array name="cpu.core_speeds.cluster1">
+      <value>500000</value>
+      <value>600000</value>
+      <value>700000</value>
+      <value>800000</value>
+      <value>900000</value>
+      <value>1000000</value>
+      <value>1100000</value>
+      <value>1200000</value>
+      <value>1300000</value>
+      <value>1400000</value>
+      <value>1500000</value>
+      <value>1600000</value>
+      <value>1700000</value>
+      <value>1800000</value>
+      <value>1900000</value>
+      <value>2000000</value>
+      <value>2100000</value>
+      <value>2150000</value>
+      <value>2200000</value>
+      <value>2250000</value>
+      <value>2300000</value>
+      <value>2350000</value>
+      <value>2400000</value>
+      <value>2450000</value>
+      <value>2550000</value>
+      <value>2650000</value>
+      <value>2750000</value>
+      <value>2850000</value>
+  </array>
+
+  <array name="cpu.core_speeds.cluster2">
+      <value>500000</value>
+      <value>600000</value>
+      <value>700000</value>
+      <value>800000</value>
+      <value>900000</value>
+      <value>1000000</value>
+      <value>1100000</value>
+      <value>1200000</value>
+      <value>1300000</value>
+      <value>1400000</value>
+      <value>1500000</value>
+      <value>1600000</value>
+      <value>1700000</value>
+      <value>1800000</value>
+      <value>1900000</value>
+      <value>2000000</value>
+      <value>2100000</value>
+      <value>2150000</value>
+      <value>2200000</value>
+      <value>2250000</value>
+      <value>2300000</value>
+      <value>2350000</value>
+      <value>2400000</value>
+      <value>2450000</value>
+      <value>2550000</value>
+      <value>2650000</value>
+      <value>2750000</value>
+      <value>2850000</value>
+  </array>
+
+  <array name="cpu.core_power.cluster0">
+      <value>30</value>
+      <value>36.0</value>
+      <value>42.0</value>
+      <value>49.3</value>
+      <value>56.7</value>
+      <value>64.0</value>
+      <value>67.5</value>
+      <value>71.0</value>
+      <value>78.3</value>
+      <value>86.3</value>
+      <value>95.0</value>
+      <value>103.7</value>
+      <value>110.0</value>
+      <value>114.0</value>
+      <value>118.0</value>
+      <value>122.0</value>
+      <value>126.0</value>
+      <value>136.0</value>
+      <value>158.0</value>
+      <value>176.5</value>
+      <value>188.2</value>
+      <value>204.0</value>
+      <value>207.5</value>
+      <value>211</value>
+  </array>
+
+  <array name="cpu.core_power.cluster1">
+      <value>50.2</value>
+      <value>53.6</value>
+      <value>57.0</value>
+      <value>63.9</value>
+      <value>70.9</value>
+      <value>77.8</value>
+      <value>87.1</value>
+      <value>97.3</value>
+      <value>106.0</value>
+      <value>118.0</value>
+      <value>133.5</value>
+      <value>158.1</value>
+      <value>176.1</value>
+      <value>191.4</value>
+      <value>205.2</value>
+      <value>216.0</value>
+      <value>223.0</value>
+      <value>226.5</value>
+      <value>230.0</value>
+      <value>234.9</value>
+      <value>239.7</value>
+      <value>244.6</value>
+      <value>249.5</value>
+      <value>254.4</value>
+      <value>269.2</value>
+      <value>280</value>
+      <value>280</value>
+      <value>280</value>
+  </array>
+
+  <array name="cpu.core_power.cluster2">
+      <value>51</value>
+      <value>51</value>
+      <value>53.5</value>
+      <value>59.6</value>
+      <value>65.7</value>
+      <value>75.5</value>
+      <value>86.2</value>
+      <value>94.8</value>
+      <value>107.1</value>
+      <value>119.2</value>
+      <value>129.1</value>
+      <value>135.1</value>
+      <value>140.3</value>
+      <value>145.0</value>
+      <value>154.1</value>
+      <value>164.3</value>
+      <value>179.7</value>
+      <value>187.5</value>
+      <value>195.9</value>
+      <value>204.3</value>
+      <value>213.7</value>
+      <value>225.1</value>
+      <value>236.6</value>
+      <value>248.0</value>
+      <value>269.4</value>
+      <value>293.3</value>
+      <value>318.3</value>
+      <value>340.6</value>
+  </array>
+
+  <!-- Memory & Battery -->
+  <array name="memory.bandwidths">
+      <value>22.7</value>
+  </array>
+  <item name="battery.capacity">5000</item>
+</device>
